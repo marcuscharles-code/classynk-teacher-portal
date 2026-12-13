@@ -61,8 +61,8 @@ function Dashboard() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button asChild className="bg-highlight text-highlight-foreground hover:bg-highlight/90"><Link to="/attendance">Take attendance</Link></Button>
-            <Button asChild variant="outline" className="border-primary-foreground/30 bg-transparent text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"><Link to="/assessments/new">New assessment</Link></Button>
+            
+            
           </div>
         </div>
       </section>
@@ -75,7 +75,7 @@ function Dashboard() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <Panel title={upcomingLabel} className="lg:col-span-2" action={<Button asChild variant="ghost" size="sm"><Link to="/classes">Timetable <ArrowRight /></Link></Button>}>
+        <Panel title={upcomingLabel} className="lg:col-span-2" action={}>
           <ul className="divide-y">
             {upcoming.map((l) => (
               <li key={l.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 py-3">
@@ -106,28 +106,28 @@ function Dashboard() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <Panel title="My classes" action={<Button asChild variant="ghost" size="sm"><Link to="/classes">View all <ArrowRight /></Link></Button>}>
+        <Panel title="My classes" action={}>
           <ul className="space-y-3">
             {data.classes.map((c) => (
               <li key={c.id}>
-                <Link to="/classes/$classId" params={{ classId: c.id }} className="block rounded-xl border p-3 transition-colors hover:border-highlight hover:bg-muted/50">
+                <div className="block rounded-xl border p-3 transition-colors hover:border-highlight hover:bg-muted/50">
                   <div className="flex items-center justify-between gap-2">
                     <p className="font-semibold">{c.name}</p>
                     {c.isFormClass && <StatusBadge status="pending" label="Form class" />}
                   </div>
                   <p className="mt-0.5 text-xs text-muted-foreground">{data.assignments.filter((a) => a.classId === c.id).map((a) => a.subject).join(", ")} · {studentsIn(c.id).length} students</p>
-                </Link>
+                </div>
               </li>
             ))}
           </ul>
         </Panel>
 
-        <Panel title="Examination activity" action={<Button asChild variant="ghost" size="sm"><Link to="/assessments">Open <ArrowRight /></Link></Button>}>
+        <Panel title="Examination activity" action={}>
           <ul className="space-y-3">
             {upcomingAssessments.slice(0, 3).map((a) => (
               <li key={a.id} className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <Link to="/assessments/$assessmentId" params={{ assessmentId: a.id }} className="block truncate text-sm font-medium hover:underline">{a.title}</Link>
+                  <div className="block truncate text-sm font-medium hover:underline">{a.title}</div>
                   <p className="text-xs text-muted-foreground">{className(a.classId)} · {fmtDateTime(a.startAt)}</p>
                 </div>
                 <StatusBadge status={a.status} />
@@ -136,22 +136,22 @@ function Dashboard() {
             {pendingReviews.map((a) => (
               <li key={a.id} className="rounded-xl bg-secondary p-3 text-sm">
                 <p className="font-medium text-secondary-foreground"><FileQuestion className="mr-1 inline size-4" />Results to release</p>
-                <Link to="/assessments/$assessmentId" params={{ assessmentId: a.id }} search={{ tab: "results" }} className="text-xs text-secondary-foreground underline">{a.title} · {a.submissions.length} submissions</Link>
+                <div className="text-xs text-secondary-foreground underline">{a.title} · {a.submissions.length} submissions</div>
               </li>
             ))}
           </ul>
         </Panel>
 
-        <Panel title="Pending assignments" action={<Button asChild variant="ghost" size="sm"><Link to="/assignments">Open <ArrowRight /></Link></Button>}>
+        <Panel title="Pending assignments" action={}>
           <ul className="space-y-3">
             {data.homework.filter((h) => h.status === "open").map((h) => {
               const todo = h.submissions.filter((s) => s.grade === null).length;
               return (
                 <li key={h.id}>
-                  <Link to="/assignments/$assignmentId" params={{ assignmentId: h.id }} className="block rounded-xl border p-3 hover:border-highlight">
+                  <div className="block rounded-xl border p-3 hover:border-highlight">
                     <p className="truncate text-sm font-medium">{h.title}</p>
                     <p className="text-xs text-muted-foreground">{className(h.classId)} · due {fmtDate(h.dueAt)} · {h.submissions.length}/{studentsIn(h.classId).length} submitted · {todo} to grade</p>
-                  </Link>
+                  </div>
                 </li>
               );
             })}

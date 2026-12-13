@@ -18,15 +18,6 @@ const NAV = [
     { to: "/profile", label: "My profile", icon: User },
     { to: "/salary", label: "Salary & staff info", icon: Wallet },
   ] },
-  { group: "Teaching", items: [
-    { to: "/classes", label: "My classes", icon: GraduationCap },
-    { to: "/attendance", label: "Attendance", icon: CalendarCheck },
-    { to: "/assignments", label: "Assignments", icon: ClipboardList },
-  ] },
-  { group: "Assessment", items: [
-    { to: "/assessments", label: "CBT tests & exams", icon: FileQuestion },
-    { to: "/performance", label: "Student performance", icon: LineChart },
-  ] },
 ] as const;
 
 export function AppShell({ children }: { children: ReactNode }) {
