@@ -75,7 +75,7 @@ function Dashboard() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <Panel title={upcomingLabel} className="lg:col-span-2" action={}>
+        <Panel title={upcomingLabel} className="lg:col-span-2">
           <ul className="divide-y">
             {upcoming.map((l) => (
               <li key={l.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 py-3">
@@ -106,7 +106,7 @@ function Dashboard() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <Panel title="My classes" action={}>
+        <Panel title="My classes">
           <ul className="space-y-3">
             {data.classes.map((c) => (
               <li key={c.id}>
@@ -122,7 +122,7 @@ function Dashboard() {
           </ul>
         </Panel>
 
-        <Panel title="Examination activity" action={}>
+        <Panel title="Examination activity">
           <ul className="space-y-3">
             {upcomingAssessments.slice(0, 3).map((a) => (
               <li key={a.id} className="flex items-start justify-between gap-3">
@@ -142,7 +142,7 @@ function Dashboard() {
           </ul>
         </Panel>
 
-        <Panel title="Pending assignments" action={}>
+        <Panel title="Pending assignments">
           <ul className="space-y-3">
             {data.homework.filter((h) => h.status === "open").map((h) => {
               const todo = h.submissions.filter((s) => s.grade === null).length;
