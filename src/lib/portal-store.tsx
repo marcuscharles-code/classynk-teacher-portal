@@ -4,7 +4,7 @@ import { createSeed } from "./mock-data";
 import { teacherView } from "./class-access";
 import type { PortalData } from "./types";
 
-const STORAGE_KEY = "classynk-teacher-portal-v2";
+const STORAGE_KEY = "classynk-teacher-portal-v3";
 
 interface MutateOptions { success?: string; delay?: number }
 interface PortalContextValue {

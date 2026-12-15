@@ -9,12 +9,14 @@ export function fmtDate(iso: string): string {
   return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 }
 export function fmtDateTime(iso: string): string {
+  if (!iso || !Number.isFinite(Date.parse(iso))) return "Not scheduled";
   return new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 export function naira(n: number): string {
   return "₦" + n.toLocaleString("en-NG", { maximumFractionDigits: 0 });
 }
 export function toLocalInput(iso: string): string {
+  if (!iso || !Number.isFinite(Date.parse(iso))) return "";
   const d = new Date(iso); const p = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 }

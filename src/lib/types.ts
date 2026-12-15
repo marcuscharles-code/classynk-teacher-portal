@@ -1,7 +1,7 @@
 export type AttendanceStatus = "present" | "absent";
-export type AssessmentType = "ca" | "exam" | "mock";
+export type AssessmentType = "ca" | "exam" | "mock" | "practice";
 export type AssessmentStatus = "draft" | "pending" | "approved" | "published" | "closed";
-export type QuestionType = "mcq" | "true_false" | "short" | "theory";
+export type QuestionType = "mcq" | "fill_in_the_gap" | "image_identification" | "true_false" | "short" | "theory";
 export type ResultMode = "auto" | "manual";
 
 export interface Teacher {
@@ -38,6 +38,7 @@ export interface ScoreRecord { studentId: string; subject: string; ca1: number; 
 export interface Question {
   id: string; type: QuestionType; text: string; options: string[]; correctIndex: number;
   answerText: string; marks: number;
+  acceptedAnswers?: string[]; imageUrl?: string; identificationAnswer?: string; sectionTitle?: string;
 }
 export interface AssessmentSubmission {
   studentId: string; submittedAt: string; answers: Record<string, string | number>;
@@ -49,6 +50,7 @@ export interface Assessment {
   status: AssessmentStatus; resultMode: ResultMode; resultsReleased: boolean;
   shuffleQuestions: boolean; questions: Question[]; submissions: AssessmentSubmission[];
   updatedAt: string; reviewNote: string;
+  academicYear?: string; semester?: 1 | 2; maxTabViolations?: number;
 }
 export interface AssignmentSubmission {
   studentId: string; submittedAt: string; content: string; fileName: string;

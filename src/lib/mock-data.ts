@@ -172,7 +172,7 @@ export function createSeed(now: Date): PortalData {
     teacher: {
       _id: "t1", userId: "user-t1", schoolId: "school1", firstName: "Adaeze", lastName: "Nwankwo", employeeId: "TCH-2017-0217",
       phone: "+234 803 214 5567", address: "14 Ogunlana Drive, Surulere, Lagos",
-      subjects: ["Mathematics", "Basic Technology", "Further Mathematics"], currentClassId: "jss2a", baseSalary: 285000, joinDate: "2017-09-11T00:00:00.000Z", createdAt: stamp, updatedAt: stamp,
+      subjects: ["Mathematics", "English Language", "Basic Technology", "Further Mathematics"], currentClassId: "jss2a", baseSalary: 285000, joinDate: "2017-09-11T00:00:00.000Z", createdAt: stamp, updatedAt: stamp,
       qualification: "B.Sc. (Ed) Mathematics, University of Lagos", department: "Mathematics & Sciences",
       emergencyContact: { name: "Chukwuemeka Nwankwo", relationship: "Spouse", phone: "+234 802 998 1123" }, gender: "female", dateOfBirth: "1988-04-17",
     },

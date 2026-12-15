@@ -36,3 +36,9 @@ use the editor.
 - Treat attendanceRecords as the canonical registers and derive the UI attendance map from them; only present/absent and same-UTC-day writes match the reference backend.
 - Version the mock storage key when the persisted model changes, preventing incompatible old demo records from loading.
 - Keep classes and assessments as Outlet layouts with their list screens in index routes, so detail and creation pages render rather than being hidden by list screens.
+
+## CBT demo builder
+- Keep question creation, movement and completeness checks in question-builder.ts, shared by the editor and submission validation so large papers follow one set of rules.
+- Use answerIsCorrect for all automatic scoring and review indicators to handle accepted answer variations consistently.
+- Keep unfinished papers as drafts; require complete questions and valid scheduling before any submission path.
+- Store CBT paper settings and image URLs in the browser mock records; no student exam runtime or external service is implied.
