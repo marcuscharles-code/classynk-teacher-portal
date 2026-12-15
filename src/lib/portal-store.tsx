@@ -1,9 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { createSeed } from "./mock-data";
+import { teacherView } from "./class-access";
 import type { PortalData } from "./types";
 
-const STORAGE_KEY = "classynk-teacher-portal-v1";
+const STORAGE_KEY = "classynk-teacher-portal-v2";
 
 interface MutateOptions { success?: string; delay?: number }
 interface PortalContextValue {
@@ -55,7 +56,7 @@ export function PortalProvider({ children }: { children: ReactNode }) {
     toast.success("Demo data has been reset");
   }, []);
 
-  const value = useMemo(() => ({ data, hydrated, mutate, resetDemo }), [data, hydrated, mutate, resetDemo]);
+  const value = useMemo(() => ({ data: teacherView(data), hydrated, mutate, resetDemo }), [data, hydrated, mutate, resetDemo]);
   return <PortalContext.Provider value={value}>{children}</PortalContext.Provider>;
 }
 
@@ -68,13 +69,13 @@ export function usePortal(): PortalContextValue {
 export function useLookups() {
   const { data } = usePortal();
   return useMemo(() => {
-    const classById = new Map(data.classes.map((c) => [c.id, c]));
-    const studentById = new Map(data.students.map((s) => [s.id, s]));
+    const classById = new Map(data.classes.map((c) => [c._id, c]));
+    const studentById = new Map(data.students.map((s) => [s._id, s]));
     return {
-      className: (id: string) => classById.get(id)?.name ?? "Unknown class",
+      className: (id: string) => classById.get(id)?.displayName ?? "Unknown class",
       classById, studentById,
       studentName: (id: string) => { const s = studentById.get(id); return s ? `${s.firstName} ${s.lastName}` : "Unknown student"; },
-      studentsIn: (classId: string) => data.students.filter((s) => s.classId === classId).sort((a, b) => a.lastName.localeCompare(b.lastName)),
+      studentsIn: (classId: string) => data.students.filter((s) => s.currentClassId === classId).sort((a, b) => a.lastName.localeCompare(b.lastName)),
       subjectsFor: (classId: string) => data.assignments.filter((a) => a.classId === classId).map((a) => a.subject),
     };
   }, [data]);

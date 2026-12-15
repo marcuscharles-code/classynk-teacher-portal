@@ -11,13 +11,21 @@ const FIRST_M = ["Chidi", "Tunde", "Emeka", "Ibrahim", "Segun", "Obinna", "Musa"
 const FIRST_F = ["Amaka", "Zainab", "Funke", "Ngozi", "Aisha", "Temi", "Chioma", "Halima", "Ada", "Bisi", "Grace", "Kemi"];
 const LAST = ["Okafor", "Adeyemi", "Bello", "Eze", "Okonkwo", "Balogun", "Abubakar", "Nwosu", "Adebayo", "Ibekwe", "Lawal", "Ogunleye", "Danjuma", "Uche"];
 
-const CLASSES = [
-  { id: "jss2a", name: "JSS 2A", level: "Junior Secondary 2", room: "Block B, Room 4", isFormClass: true },
-  { id: "jss3b", name: "JSS 3B", level: "Junior Secondary 3", room: "Block B, Room 9", isFormClass: false },
-  { id: "ss1c", name: "SS 1C", level: "Senior Secondary 1", room: "Science Wing, Lab 2", isFormClass: false },
+const CLASS_DETAILS = [
+  { id: "jss2a", name: "JSS 2A", level: "Junior Secondary 2", room: "Block B, Room 4" },
+  { id: "jss3b", name: "JSS 3B", level: "Junior Secondary 3", room: "Block B, Room 9" },
+  { id: "ss1c", name: "SS 1C", level: "Senior Secondary 1", room: "Science Wing, Lab 2" },
 ];
 
 export function createSeed(now: Date): PortalData {
+  const stamp = now.toISOString();
+  const academicYear = "2026/2027";
+  const CLASSES = CLASS_DETAILS.map((c) => ({
+    _id: c.id, schoolId: "school1", name: c.name.slice(0, -1), arm: c.name.slice(-1), displayName: c.name,
+    group: "secondary" as const, academicYear, level: c.level, room: c.room,
+    classTeacher: c.id === "jss2a" ? { teacherId: "t1", firstName: "Adaeze", lastName: "Nwankwo", employeeId: "TCH-2017-0217" } : { teacherId: `teacher-${c.id}` },
+    students: [] as import("./types").ClassStudent[], capacity: 40, isActive: true, createdAt: stamp, updatedAt: stamp,
+  }));
   const r = rng(42);
   const pick = <T,>(arr: T[]): T => arr[Math.floor(r() * arr.length)] as T;
 
@@ -28,17 +36,22 @@ export function createSeed(now: Date): PortalData {
       const female = i % 2 === 0;
       const first = female ? pick(FIRST_F) : pick(FIRST_M);
       const last = pick(LAST);
-      const year = c.id.startsWith("ss") ? 2010 : c.id === "jss3b" ? 2011 : 2012;
+      const year = c._id.startsWith("ss") ? 2010 : c._id === "jss3b" ? 2011 : 2012;
       students.push({
-        id: `${c.id}-s${i + 1}`, firstName: first, lastName: last, admissionNo: `CLS/${adm++}`,
-        classId: c.id, gender: female ? "Female" : "Male",
+        _id: `${c._id}-s${i + 1}`, userId: `user-${c._id}-${i + 1}`, schoolId: "school1", firstName: first, lastName: last, admissionNumber: `CLS/${adm++}`,
+        currentClassId: c._id, gender: female ? "female" : "male", age: now.getFullYear() - year,
         dateOfBirth: `${year}-${String(1 + Math.floor(r() * 12)).padStart(2, "0")}-${String(1 + Math.floor(r() * 27)).padStart(2, "0")}`,
-        guardian: `${pick(["Mr.", "Mrs.", "Dr."])} ${last}`, guardianPhone: `+234 80${Math.floor(10000000 + r() * 89999999)}`,
+        guardianName: `${pick(["Mr.", "Mrs.", "Dr."])} ${last}`, guardianPhone: `+234 80${Math.floor(10000000 + r() * 89999999)}`,
         address: `${Math.floor(r() * 90) + 1} ${pick(["Allen Avenue", "Admiralty Way", "Bode Thomas St", "Awolowo Rd", "Herbert Macaulay Way"])}, Lagos`,
-        notes: "",
+        notes: "", enrollmentDate: "2026-09-07T00:00:00.000Z", currentAcademicYear: academicYear, isGraduated: false, createdAt: stamp, updatedAt: stamp,
       });
     }
   }
+
+  for (const c of CLASSES) c.students = students.filter((s) => s.currentClassId === c._id).map((s) => ({
+    studentId: s._id, admissionNumber: s.admissionNumber, firstName: s.firstName, lastName: s.lastName,
+    gender: s.gender, status: "active", joinedAt: s.enrollmentDate,
+  }));
 
   const assignments = [
     { classId: "jss2a", subject: "Mathematics" }, { classId: "jss2a", subject: "Basic Technology" },
@@ -54,15 +67,15 @@ export function createSeed(now: Date): PortalData {
     [5, "08:00", "08:40", "jss2a", "Mathematics"], [5, "09:20", "10:00", "jss3b", "Mathematics"], [5, "11:00", "11:40", "ss1c", "Mathematics"],
   ].map(([day, start, end, classId, subject], i) => ({
     id: `tt${i}`, day: day as number, start: start as string, end: end as string, classId: classId as string, subject: subject as string,
-    room: CLASSES.find((c) => c.id === classId)?.room ?? "",
+    room: CLASSES.find((c) => c._id === classId)?.room ?? "",
   }));
 
   const scores: ScoreRecord[] = [];
   for (const a of assignments) {
-    for (const s of students.filter((x) => x.classId === a.classId)) {
+    for (const s of students.filter((x) => x.currentClassId === a.classId)) {
       const ability = 0.45 + r() * 0.5;
       scores.push({
-        studentId: s.id, subject: a.subject,
+        studentId: s._id, subject: a.subject,
         ca1: Math.round(20 * Math.min(1, ability + (r() - 0.5) * 0.2)),
         ca2: Math.round(20 * Math.min(1, ability + (r() - 0.5) * 0.2)),
         exam: Math.round(60 * Math.min(1, ability + (r() - 0.5) * 0.2)),
@@ -78,11 +91,11 @@ export function createSeed(now: Date): PortalData {
     const key = toISODate(day);
     for (const c of CLASSES) {
       const rec: Record<string, AttendanceStatus> = {};
-      for (const s of students.filter((x) => x.classId === c.id)) {
+      for (const s of students.filter((x) => x.currentClassId === c._id)) {
         const v = r();
-        rec[s.id] = v < 0.86 ? "present" : v < 0.92 ? "late" : v < 0.97 ? "absent" : "excused";
+        rec[s._id] = v < 0.86 ? "present" : "absent";
       }
-      attendance[attendanceKey(c.id, key)] = rec;
+      attendance[attendanceKey(c._id, key)] = rec;
     }
   }
   void today;
@@ -102,14 +115,14 @@ export function createSeed(now: Date): PortalData {
   ];
 
   const makeSubs = (classId: string, qs: Question[], count: number, theory: boolean) =>
-    students.filter((s) => s.classId === classId).slice(0, count).map((s, i) => {
+    students.filter((s) => s.currentClassId === classId).slice(0, count).map((s, i) => {
       const answers: Record<string, string | number> = {};
       for (const q of qs) {
         if (q.type === "mcq" || q.type === "true_false") answers[q.id] = r() < 0.7 ? q.correctIndex : (q.correctIndex + 1) % q.options.length;
         else if (q.type === "short") answers[q.id] = r() < 0.6 ? q.answerText : "1/2";
         else answers[q.id] = "Split the pentagon into triangles from one vertex, giving 3 triangles, so 3 × 180 = 540.";
       }
-      return { studentId: s.id, submittedAt: iso(-2, 10 + (i % 3)), answers, autoScore: autoScore(qs, answers), manualScore: null, reviewed: !theory };
+      return { studentId: s._id, submittedAt: iso(-2, 10 + (i % 3)), answers, autoScore: autoScore(qs, answers), manualScore: null, reviewed: !theory };
     });
 
   const assessments: Assessment[] = [
@@ -136,8 +149,8 @@ export function createSeed(now: Date): PortalData {
   ];
 
   const hwSubs = (classId: string, count: number, graded: number) =>
-    students.filter((s) => s.classId === classId).slice(0, count).map((s, i) => ({
-      studentId: s.id, submittedAt: iso(-1, 8 + (i % 8)),
+    students.filter((s) => s.currentClassId === classId).slice(0, count).map((s, i) => ({
+      studentId: s._id, submittedAt: iso(-1, 8 + (i % 8)),
       content: `My solution: I factorised each expression step by step. For question 3, I grouped like terms first and got ${2 + (i % 5)}x.`,
       fileName: i % 3 === 0 ? `${s.lastName.toLowerCase()}_homework.pdf` : "",
       grade: i < graded ? 6 + (i % 5) : null, feedback: i < graded ? "Good working. Watch your signs." : "",
@@ -157,13 +170,23 @@ export function createSeed(now: Date): PortalData {
 
   return {
     teacher: {
-      id: "t1", title: "Mrs.", firstName: "Adaeze", lastName: "Nwankwo", staffId: "CLS/STF/0217",
-      email: "a.nwankwo@classynk.school", phone: "+234 803 214 5567", address: "14 Ogunlana Drive, Surulere, Lagos",
-      bio: "Mathematics teacher passionate about making numbers approachable. Coordinator of the JSS Maths Club.",
+      _id: "t1", userId: "user-t1", schoolId: "school1", firstName: "Adaeze", lastName: "Nwankwo", employeeId: "TCH-2017-0217",
+      phone: "+234 803 214 5567", address: "14 Ogunlana Drive, Surulere, Lagos",
+      subjects: ["Mathematics", "Basic Technology", "Further Mathematics"], currentClassId: "jss2a", baseSalary: 285000, joinDate: "2017-09-11T00:00:00.000Z", createdAt: stamp, updatedAt: stamp,
       qualification: "B.Sc. (Ed) Mathematics, University of Lagos", department: "Mathematics & Sciences",
-      emergencyName: "Chukwuemeka Nwankwo", emergencyPhone: "+234 802 998 1123", gender: "Female", dateOfBirth: "1988-04-17",
+      emergencyContact: { name: "Chukwuemeka Nwankwo", relationship: "Spouse", phone: "+234 802 998 1123" }, gender: "female", dateOfBirth: "1988-04-17",
     },
+    user: { _id: "user-t1", email: "a.nwankwo@classynk.school", role: "teacher", schoolId: "school1" },
     classes: CLASSES, assignments, students, timetable, scores, attendance, assessments, homework,
+    attendanceRecords: Object.entries(attendance).map(([key, register]) => {
+      const [classId = "", date = ""] = key.split("|");
+      const c = CLASSES.find((c) => c._id === classId)!;
+      const entries = c.students.map((s) => ({ studentId: s.studentId, firstName: s.firstName, lastName: s.lastName, admissionNumber: s.admissionNumber, status: register[s.studentId] ?? "absent" as const }));
+      const present = entries.filter((s) => s.status === "present").length;
+      return { schoolId: c.schoolId, classId, classDisplayName: c.displayName, academicYear, semester: 1,
+        date: `${date}T00:00:00.000Z`, markedBy: classId === "jss2a" ? "user-t1" : `user-${classId}`, markedAt: `${date}T08:00:00.000Z`,
+        students: entries, summary: { total: entries.length, present, absent: entries.length - present, presentPercentage: Math.round(present / entries.length * 10000) / 100 }, createdAt: `${date}T08:00:00.000Z`, updatedAt: `${date}T08:00:00.000Z` };
+    }),
     notifications: [
       { id: "n1", title: "Exam awaiting approval", body: "First Term Examination (SS 1C) was sent to the Academic Office.", at: iso(-1, 14), read: false, kind: "exam" },
       { id: "n2", title: "New submissions", body: "11 students submitted ‘Factorisation practice’.", at: iso(0, 8), read: false, kind: "assignment" },

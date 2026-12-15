@@ -28,7 +28,7 @@ const phone = z.string().trim().regex(/^\+?[0-9 ()-]{7,20}$/, "Enter a valid pho
 const schema = z.object({
   phone,
   address: z.string().trim().min(5, "Address is too short").max(200, "Keep it under 200 characters"),
-  bio: z.string().trim().max(400, "Keep your bio under 400 characters"),
+  emergencyRelationship: z.string().trim().max(80, "Keep the relationship under 80 characters"),
   emergencyName: z.string().trim().min(2, "Enter a contact name").max(80),
   emergencyPhone: phone,
 });
@@ -37,11 +37,11 @@ type Form = z.infer<typeof schema>;
 function ProfilePage() {
   const { data, mutate } = usePortal();
   const t = data.teacher;
-  const initial: Form = { phone: t.phone, address: t.address, bio: t.bio, emergencyName: t.emergencyName, emergencyPhone: t.emergencyPhone };
+  const initial: Form = { phone: t.phone ?? "", address: t.address ?? "", emergencyRelationship: t.emergencyContact?.relationship ?? "", emergencyName: t.emergencyContact?.name ?? "", emergencyPhone: t.emergencyContact?.phone ?? "" };
   const [form, setForm] = useState<Form>(initial);
   const [errors, setErrors] = useState<Partial<Record<keyof Form, string>>>({});
   const [saving, setSaving] = useState(false);
-  useEffect(() => { setForm({ phone: t.phone, address: t.address, bio: t.bio, emergencyName: t.emergencyName, emergencyPhone: t.emergencyPhone }); }, [t.phone, t.address, t.bio, t.emergencyName, t.emergencyPhone]);
+  useEffect(() => { setForm({ phone: t.phone ?? "", address: t.address ?? "", emergencyRelationship: t.emergencyContact?.relationship ?? "", emergencyName: t.emergencyContact?.name ?? "", emergencyPhone: t.emergencyContact?.phone ?? "" }); }, [t.phone, t.address, t.emergencyContact]);
 
   const dirty = JSON.stringify(form) !== JSON.stringify(initial);
   const set = (k: keyof Form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
@@ -55,13 +55,13 @@ function ProfilePage() {
       setErrors(errs); return;
     }
     setErrors({}); setSaving(true);
-    await mutate((d) => ({ ...d, teacher: { ...d.teacher, ...parsed.data } }), { success: "Profile updated" });
+    await mutate((d) => ({ ...d, teacher: { ...d.teacher, phone: parsed.data.phone, address: parsed.data.address, emergencyContact: { name: parsed.data.emergencyName, phone: parsed.data.emergencyPhone, relationship: parsed.data.emergencyRelationship }, updatedAt: new Date().toISOString() } }), { success: "Profile updated" });
     setSaving(false);
   }
 
   const locked = [
-    ["Full name", `${t.title} ${t.firstName} ${t.lastName}`], ["Staff ID", t.staffId], ["Official email", t.email],
-    ["Department", t.department], ["Qualification", t.qualification], ["Gender", t.gender], ["Date of birth", fmtDate(t.dateOfBirth)],
+    ["Role", "Class teacher"], ["Full name", `${t.firstName} ${t.lastName}`], ["Employee ID", t.employeeId], ["Official email", data.user.email],
+    ["Subjects", t.subjects.join(", ")], ["Class", data.classes[0]?.displayName ?? "Not assigned"], ["Join date", fmtDate(t.joinDate)], ["Department", t.department ?? "Not provided"], ["Qualification", t.qualification], ["Gender", t.gender], ["Date of birth", t.dateOfBirth ? fmtDate(t.dateOfBirth) : "Not provided"],
   ];
 
   return (
@@ -71,7 +71,7 @@ function ProfilePage() {
         <Panel>
           <div className="flex flex-col items-center text-center">
             <Initials name={`${t.firstName} ${t.lastName}`} className="size-20 bg-primary text-2xl text-primary-foreground" />
-            <p className="mt-3 font-display text-xl font-semibold">{t.title} {t.firstName} {t.lastName}</p>
+            <p className="mt-3 font-display text-xl font-semibold">{t.firstName} {t.lastName}</p>
             <p className="text-sm text-muted-foreground">{data.employment.designation} · {t.department}</p>
           </div>
           <dl className="mt-6 space-y-3 text-sm">
@@ -97,10 +97,10 @@ function ProfilePage() {
               <Input id="address" className="mt-1.5" value={form.address} onChange={set("address")} aria-invalid={!!errors.address} />
               <FieldError message={errors.address} />
             </div>
-            <div className="sm:col-span-2">
-              <Label htmlFor="bio">Short bio</Label>
-              <Textarea id="bio" className="mt-1.5" rows={4} value={form.bio} onChange={set("bio")} aria-invalid={!!errors.bio} />
-              <div className="flex justify-between"><FieldError message={errors.bio} /><span className="ml-auto mt-1 text-xs text-muted-foreground">{form.bio.length}/400</span></div>
+            <div>
+              <Label htmlFor="emergencyRelationship">Emergency contact relationship</Label>
+              <Input id="emergencyRelationship" className="mt-1.5" value={form.emergencyRelationship} onChange={set("emergencyRelationship")} />
+              <FieldError message={errors.emergencyRelationship} />
             </div>
             <div>
               <Label htmlFor="emergencyName">Emergency contact name</Label>

@@ -1,19 +1,36 @@
-export type AttendanceStatus = "present" | "absent" | "late" | "excused";
+export type AttendanceStatus = "present" | "absent";
 export type AssessmentType = "ca" | "exam" | "mock";
 export type AssessmentStatus = "draft" | "pending" | "approved" | "published" | "closed";
 export type QuestionType = "mcq" | "true_false" | "short" | "theory";
 export type ResultMode = "auto" | "manual";
 
 export interface Teacher {
-  id: string; firstName: string; lastName: string; title: string; staffId: string;
-  email: string; phone: string; address: string; bio: string; qualification: string;
-  department: string; emergencyName: string; emergencyPhone: string; gender: string; dateOfBirth: string;
+  _id: string; userId: string; schoolId: string; firstName: string; lastName: string; employeeId: string;
+  phone?: string; address?: string; qualification: string; subjects: string[];
+  department?: string; emergencyContact?: { name?: string; relationship?: string; phone?: string };
+  gender: "male" | "female" | "other"; dateOfBirth?: string; currentClassId: string | null;
+  baseSalary: number; joinDate: string; profilePhoto?: string; createdAt: string; updatedAt: string;
 }
-export interface SchoolClass { id: string; name: string; level: string; room: string; isFormClass: boolean; }
+export interface ClassStudent {
+  studentId: string; admissionNumber: string; firstName: string; lastName: string;
+  gender: "male" | "female" | "other"; status: "active" | "moved" | "removed" | "graduated";
+  joinedAt: string; leftAt?: string; leftReason?: string;
+}
+export interface SchoolClass {
+  _id: string; schoolId: string; name: string; arm: string; displayName: string;
+  group: "kindergarten" | "nursery" | "primary" | "secondary"; academicYear: string;
+  classTeacher: { teacherId?: string; firstName?: string; lastName?: string; employeeId?: string; photoUrl?: string };
+  students: ClassStudent[]; capacity: number; isActive: boolean; createdAt: string; updatedAt: string;
+  /** Demo-only timetable display details, not backend fields. */
+  level: string; room: string;
+}
 export interface TeachingAssignment { classId: string; subject: string; }
 export interface Student {
-  id: string; firstName: string; lastName: string; admissionNo: string; classId: string;
-  gender: "Male" | "Female"; dateOfBirth: string; guardian: string; guardianPhone: string; address: string;
+  _id: string; userId: string; schoolId: string; firstName: string; lastName: string; admissionNumber: string; currentClassId: string;
+  gender: "male" | "female" | "other"; age: number; dateOfBirth: string; guardianName: string; guardianPhone: string; guardianEmail?: string; address: string;
+  enrollmentDate: string; currentAcademicYear: string | null; isGraduated: boolean; profilePhoto?: string; department?: string;
+  createdAt: string; updatedAt: string;
+  /** Demo-only teacher notes, not a backend student field. */
   notes: string;
 }
 export interface TimetableSlot { id: string; day: number; start: string; end: string; classId: string; subject: string; room: string; }
@@ -57,10 +74,17 @@ export interface Employment {
   supervisor: string; yearsOfService: number; contractEnd: string; pensionId: string; taxId: string;
 }
 export type AttendanceMap = Record<string, Record<string, AttendanceStatus>>;
+export interface AttendanceRecord {
+  schoolId: string; classId: string; classDisplayName: string; academicYear: string; semester: 1 | 2;
+  date: string; markedBy: string; markedAt: string; lastEditedAt?: string;
+  students: { studentId: string; firstName: string; lastName: string; admissionNumber: string; status: AttendanceStatus }[];
+  summary: { total: number; present: number; absent: number; presentPercentage: number };
+  createdAt: string; updatedAt: string;
+}
 
 export interface PortalData {
-  teacher: Teacher; classes: SchoolClass[]; assignments: TeachingAssignment[]; students: Student[];
-  timetable: TimetableSlot[]; scores: ScoreRecord[]; attendance: AttendanceMap;
+  teacher: Teacher; user: { _id: string; email: string; role: "teacher"; schoolId: string }; classes: SchoolClass[]; assignments: TeachingAssignment[]; students: Student[];
+  timetable: TimetableSlot[]; scores: ScoreRecord[]; attendance: AttendanceMap; attendanceRecords: AttendanceRecord[];
   assessments: Assessment[]; homework: Assignment[]; notifications: Notification[];
   announcements: Announcement[]; salary: SalaryInfo; employment: Employment;
 }

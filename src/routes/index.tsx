@@ -35,12 +35,12 @@ function Dashboard() {
   const upcomingLabel = todaysLessons.length ? "Today's lessons" : `Next lessons · ${DAYS[nextDay]}`;
 
   const totalStudents = data.students.length;
-  const markedToday = data.classes.filter((c) => data.attendance[attendanceKey(c.id, today)]).length;
+  const markedToday = data.classes.filter((c) => data.attendance[attendanceKey(c._id, today)]).length;
 
   // Attendance rate over the recorded history
   let present = 0, total = 0;
-  for (const rec of Object.values(data.attendance)) for (const v of Object.values(rec)) { total++; if (v === "present" || v === "late") present++; }
-  const rate = total ? Math.round((present / total) * 100) : 0;
+  for (const rec of Object.values(data.attendance)) for (const v of Object.values(rec)) { total++; if (v === "present") present++; }
+  const rate = total ? Math.round((present / total) * 10000) / 100 : 0;
 
   const ungraded = data.homework.reduce((n, h) => n + h.submissions.filter((s) => s.grade === null).length, 0);
   const pendingReviews = data.assessments.filter((a) => a.resultMode === "manual" && !a.resultsReleased && a.submissions.length > 0);
@@ -55,7 +55,7 @@ function Dashboard() {
         <div className="relative grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
           <div>
             <p className="text-sm text-primary-foreground/70" suppressHydrationWarning>{now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}</p>
-            <h1 className="mt-1 text-3xl font-semibold sm:text-4xl" suppressHydrationWarning>{greeting}, {t.title} {t.lastName}</h1>
+            <h1 className="mt-1 text-3xl font-semibold sm:text-4xl" suppressHydrationWarning>{greeting}, {t.lastName}</h1>
             <p className="mt-2 max-w-xl text-primary-foreground/80">
               You have {todaysLessons.length} lesson{todaysLessons.length === 1 ? "" : "s"} today, {ungraded} assignment submission{ungraded === 1 ? "" : "s"} to grade and {pendingReviews.length} result set{pendingReviews.length === 1 ? "" : "s"} waiting for release.
             </p>
@@ -109,13 +109,13 @@ function Dashboard() {
         <Panel title="My classes">
           <ul className="space-y-3">
             {data.classes.map((c) => (
-              <li key={c.id}>
+              <li key={c._id}>
                 <div className="block rounded-xl border p-3 transition-colors hover:border-highlight hover:bg-muted/50">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="font-semibold">{c.name}</p>
-                    {c.isFormClass && <StatusBadge status="pending" label="Form class" />}
+                    <p className="font-semibold">{c.displayName}</p>
+                    {c._id === data.teacher.currentClassId && <StatusBadge status="pending" label="My class" />}
                   </div>
-                  <p className="mt-0.5 text-xs text-muted-foreground">{data.assignments.filter((a) => a.classId === c.id).map((a) => a.subject).join(", ")} · {studentsIn(c.id).length} students</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">{data.assignments.filter((a) => a.classId === c._id).map((a) => a.subject).join(", ")} · {studentsIn(c._id).length} students</p>
                 </div>
               </li>
             ))}

@@ -28,3 +28,11 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Teacher demo data
+- Keep teacher/class/student records backend-shaped with string IDs and ISO dates; room, level and teacher notes are explicitly demo-only presentation fields.
+- Keep the reference GitHub backend read-only; all portal actions use the existing browser mock store, never a backend connection.
+- Use class-access.ts for the teacher-visible projection and active roster, and recheck ownership inside attendance writes; direct page URLs must not expose other classes.
+- Treat attendanceRecords as the canonical registers and derive the UI attendance map from them; only present/absent and same-UTC-day writes match the reference backend.
+- Version the mock storage key when the persisted model changes, preventing incompatible old demo records from loading.
+- Keep classes and assessments as Outlet layouts with their list screens in index routes, so detail and creation pages render rather than being hidden by list screens.

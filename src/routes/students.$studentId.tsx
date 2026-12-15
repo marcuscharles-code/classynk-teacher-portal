@@ -28,46 +28,46 @@ export const Route = createFileRoute("/students/$studentId")({
 function StudentProfilePage() {
   const { studentId } = Route.useParams();
   const { data, mutate } = usePortal();
-  const student = data.students.find((s) => s.id === studentId);
+  const student = data.students.find((s) => s._id === studentId);
   const [notes, setNotes] = useState(student?.notes ?? "");
   const [saving, setSaving] = useState(false);
   useEffect(() => setNotes(student?.notes ?? ""), [student?.notes]);
 
   if (!student) return <EmptyState icon={User} title="Student not found" description="This student is not in one of your assigned classes." action={<Button asChild><Link to="/classes">Back to my classes</Link></Button>} />;
-  const schoolClass = data.classes.find((c) => c.id === student.classId);
-  const scores = data.scores.filter((s) => s.studentId === student.id);
+  const schoolClass = data.classes.find((c) => c._id === student.currentClassId);
+  const scores = data.scores.filter((s) => s.studentId === student._id);
   const average = scores.length ? Math.round(scores.reduce((sum, s) => sum + scoreTotal(s), 0) / scores.length) : 0;
-  const attendance = studentAttendance(data.attendance, student.classId, student.id);
+  const attendance = studentAttendance(data.attendance, student.currentClassId, student._id);
   const assessmentRecords = data.assessments.flatMap((a) => {
-    const submission = a.submissions.find((s) => s.studentId === student.id);
+    const submission = a.submissions.find((s) => s.studentId === student._id);
     return submission ? [{ assessment: a, submission }] : [];
   });
-  const assignmentRecords = data.homework.flatMap((h) => {
-    const submission = h.submissions.find((s) => s.studentId === student.id);
+  const assignmentRecords = data.homework.filter((h) => h.classId === student.currentClassId).flatMap((h) => {
+    const submission = h.submissions.find((s) => s.studentId === student._id);
     return [{ assignment: h, submission }];
   });
 
   async function saveNotes() {
     if (notes.length > 1000) return;
     setSaving(true);
-    await mutate((d) => ({ ...d, students: d.students.map((s) => s.id === studentId ? { ...s, notes: notes.trim() } : s) }), { success: "Student notes saved" });
+    await mutate((d) => ({ ...d, students: d.students.map((s) => s._id === studentId ? { ...s, notes: notes.trim() } : s) }), { success: "Student notes saved" });
     setSaving(false);
   }
 
   return (
     <div className="space-y-6">
-      <Button asChild variant="ghost" className="-ml-3"><Link to="/classes/$classId" params={{ classId: student.classId }}><ArrowLeft />{schoolClass?.name ?? "Class"}</Link></Button>
-      <PageHeader eyebrow={student.admissionNo} title={`${student.firstName} ${student.lastName}`} description={`${schoolClass?.name ?? "Unknown class"} · ${student.gender}`} />
+      <Button asChild variant="ghost" className="-ml-3"><Link to="/classes/$classId" params={{ classId: student.currentClassId }}><ArrowLeft />{schoolClass?.displayName ?? "Class"}</Link></Button>
+      <PageHeader eyebrow={student.admissionNumber} title={`${student.firstName} ${student.lastName}`} description={`${schoolClass?.displayName ?? "Unknown class"} · ${student.gender}`} />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Overall average" value={`${average}%`} hint={`${scores.length} subject records`} icon={BookOpen} tone="accent" />
-        <StatCard label="Attendance" value={`${attendance.rate}%`} hint={`${attendance.absent} absences · ${attendance.late} late`} icon={CalendarCheck} />
+        <StatCard label="Attendance" value={`${attendance.rate}%`} hint={`${attendance.absent} absences`} icon={CalendarCheck} />
         <StatCard label="Tests taken" value={assessmentRecords.length} hint="Submitted assessments" icon={ClipboardList} />
         <StatCard label="Assignments" value={`${assignmentRecords.filter((r) => r.submission).length}/${assignmentRecords.length}`} hint="Submitted" icon={Users} />
       </div>
       <div className="grid gap-6 lg:grid-cols-3">
         <Panel title="Student & guardian details">
           <div className="flex items-center gap-4"><Initials name={`${student.firstName} ${student.lastName}`} className="size-16 bg-primary text-lg text-primary-foreground" /><div><p className="font-semibold">{student.firstName} {student.lastName}</p><p className="text-sm text-muted-foreground">Born {fmtDate(student.dateOfBirth)}</p></div></div>
-          <dl className="mt-5 space-y-3 text-sm"><div><dt className="text-muted-foreground">Guardian</dt><dd className="font-medium">{student.guardian}</dd></div><div><dt className="flex items-center gap-1.5 text-muted-foreground"><Phone className="size-3.5" />Guardian phone</dt><dd>{student.guardianPhone}</dd></div><div><dt className="flex items-center gap-1.5 text-muted-foreground"><MapPin className="size-3.5" />Home address</dt><dd>{student.address}</dd></div></dl>
+          <dl className="mt-5 space-y-3 text-sm"><div><dt className="text-muted-foreground">Guardian</dt><dd className="font-medium">{student.guardianName}</dd></div><div><dt className="flex items-center gap-1.5 text-muted-foreground"><Phone className="size-3.5" />Guardian phone</dt><dd>{student.guardianPhone}</dd></div><div><dt className="flex items-center gap-1.5 text-muted-foreground"><MapPin className="size-3.5" />Home address</dt><dd>{student.address}</dd></div></dl>
         </Panel>
         <Panel title="Teacher notes" className="lg:col-span-2">
           <Label htmlFor="student-notes">Private pastoral or academic notes</Label>
@@ -83,7 +83,7 @@ function StudentProfilePage() {
           {assessmentRecords.length === 0 ? <EmptyState icon={ClipboardList} title="No submitted assessments" /> : <ul className="space-y-3">{assessmentRecords.map(({ assessment, submission }) => <li key={assessment.id} className="rounded-xl border p-4"><div className="flex items-start justify-between gap-3"><div><Link to="/assessments/$assessmentId" params={{ assessmentId: assessment.id }} className="font-medium hover:underline">{assessment.title}</Link><p className="text-xs text-muted-foreground">{assessment.subject} · {fmtDateTime(submission.submittedAt)}</p></div><StatusBadge status={submission.reviewed ? "graded" : "ungraded"} /></div><p className="mt-2 text-sm">{studentCanSeeScore(assessment) ? <><span className="font-semibold">{finalScore(submission)}/{totalMarks(assessment.questions)}</span> marks</> : "Score awaiting teacher release"}</p></li>)}</ul>}
         </Panel>
         <Panel title="Assignment records">
-          <ul className="space-y-3">{assignmentRecords.map(({ assignment, submission }) => <li key={assignment.id} className="rounded-xl border p-4"><div className="flex items-start justify-between gap-3"><div><Link to="/assignments/$assignmentId" params={{ assignmentId: assignment.id }} className="font-medium hover:underline">{assignment.title}</Link><p className="text-xs text-muted-foreground">{assignment.subject} · Due {fmtDate(assignment.dueAt)}</p></div><StatusBadge status={submission ? submission.grade === null ? "ungraded" : "graded" : "pending"} label={submission ? undefined : "Not submitted"} /></div>{submission && <p className="mt-2 text-sm">{submission.grade === null ? "Awaiting grade" : <><span className="font-semibold">{submission.grade}/{assignment.maxScore}</span> · {submission.feedback}</>}</p>}</li>)}</ul>
+          <ul className="space-y-3">{assignmentRecords.map(({ assignment, submission }) => <li key={assignment.id} className="rounded-xl border p-4"><div className="flex items-start justify-between gap-3"><div><p className="font-medium">{assignment.title}</p><p className="text-xs text-muted-foreground">{assignment.subject} · Due {fmtDate(assignment.dueAt)}</p></div><StatusBadge status={submission ? submission.grade === null ? "ungraded" : "graded" : "pending"} {...(!submission ? { label: "Not submitted" } : {})} /></div>{submission && <p className="mt-2 text-sm">{submission.grade === null ? "Awaiting grade" : <><span className="font-semibold">{submission.grade}/{assignment.maxScore}</span> · {submission.feedback}</>}</p>}</li>)}</ul>
         </Panel>
       </div>
       <Panel title="Recent attendance">

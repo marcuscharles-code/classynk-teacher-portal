@@ -1,54 +1,5 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
-import { ArrowRight, CheckCircle2, Clock, FileQuestion, Plus, Search, Send } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { EmptyState, PageHeader, Panel, StatCard, StatusBadge } from "@/components/portal/ui";
-import { fmtDateTime } from "@/lib/dates";
-import { totalMarks } from "@/lib/grading";
-import { useLookups, usePortal } from "@/lib/portal-store";
+import { createFileRoute, Outlet } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/assessments")({
-  head: () => ({
-    meta: [
-      { title: "CBT tests & exams · Classynk Teacher Portal" },
-      { name: "description", content: "Create, schedule, approve and review CBT tests, examinations and mock assessments." },
-      { property: "og:title", content: "CBT tests & exams · Classynk Teacher Portal" },
-      { property: "og:description", content: "Create, schedule, approve and review CBT tests, examinations and mock assessments." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
-  component: AssessmentsPage,
+  component: Outlet,
 });
-
-function AssessmentsPage() {
-  const { data } = usePortal();
-  const { className } = useLookups();
-  const [query, setQuery] = useState("");
-  const [status, setStatus] = useState("all");
-  const [classId, setClassId] = useState("all");
-  const filtered = data.assessments.filter((a) => (status === "all" || a.status === status) && (classId === "all" || a.classId === classId) && `${a.title} ${a.subject}`.toLowerCase().includes(query.toLowerCase()));
-  const reviewCount = data.assessments.filter((a) => a.submissions.some((s) => !s.reviewed)).length;
-  return (
-    <div className="space-y-6">
-      <PageHeader eyebrow="Assessment" title="CBT tests & exams" description="Build question papers, schedule assessments, review submissions and control result release." actions={<Button asChild><Link to="/assessments/new"><Plus />Create assessment</Link></Button>} />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="All assessments" value={data.assessments.length} hint="CA, exams and mocks" icon={FileQuestion} />
-        <StatCard label="Awaiting approval" value={data.assessments.filter((a) => a.status === "pending").length} hint="Submitted to Academic Office" icon={Send} />
-        <StatCard label="Ready to publish" value={data.assessments.filter((a) => a.status === "approved").length} hint="Approved assessments" icon={CheckCircle2} />
-        <StatCard label="Submissions to review" value={reviewCount} hint="Assessments need attention" icon={Clock} tone="accent" />
-      </div>
-      <Panel>
-        <div className="mb-5 grid gap-3 md:grid-cols-[minmax(0,1fr)_190px_190px]">
-          <div className="relative"><Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" /><Input aria-label="Search assessments" placeholder="Search title or subject" value={query} onChange={(e) => setQuery(e.target.value)} className="pl-9" /></div>
-          <Select value={status} onValueChange={setStatus}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All statuses</SelectItem>{["draft", "pending", "approved", "published", "closed"].map((s) => <SelectItem key={s} value={s} className="capitalize">{s === "pending" ? "Awaiting approval" : s}</SelectItem>)}</SelectContent></Select>
-          <Select value={classId} onValueChange={setClassId}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All classes</SelectItem>{data.classes.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent></Select>
-        </div>
-        {filtered.length === 0 ? <EmptyState icon={FileQuestion} title="No assessments found" description="Change your filters or create a new assessment." action={<Button asChild><Link to="/assessments/new"><Plus />Create assessment</Link></Button>} /> : <div className="overflow-x-auto"><Table><TableHeader><TableRow><TableHead>Assessment</TableHead><TableHead>Class & subject</TableHead><TableHead>Schedule</TableHead><TableHead className="text-right">Questions</TableHead><TableHead className="text-right">Submissions</TableHead><TableHead>Status</TableHead><TableHead /></TableRow></TableHeader><TableBody>{filtered.map((a) => <TableRow key={a.id}><TableCell className="min-w-60"><Link to="/assessments/$assessmentId" params={{ assessmentId: a.id }} className="font-medium hover:underline">{a.title}</Link><p className="mt-1 text-xs uppercase text-muted-foreground">{a.type} · {totalMarks(a.questions)} marks · {a.resultMode === "auto" ? "Automatic results" : "Manual release"}</p></TableCell><TableCell>{className(a.classId)}<p className="text-xs text-muted-foreground">{a.subject}</p></TableCell><TableCell className="min-w-36 text-sm">{fmtDateTime(a.startAt)}<p className="text-xs text-muted-foreground">{a.durationMinutes} minutes</p></TableCell><TableCell className="text-right">{a.questions.length}</TableCell><TableCell className="text-right">{a.submissions.length}</TableCell><TableCell><StatusBadge status={a.status} />{a.resultsReleased && <p className="mt-1 text-xs text-success">Results released</p>}</TableCell><TableCell><Button asChild size="sm" variant="ghost"><Link to="/assessments/$assessmentId" params={{ assessmentId: a.id }} aria-label={`Open ${a.title}`}>Open<ArrowRight /></Link></Button></TableCell></TableRow>)}</TableBody></Table></div>}
-      </Panel>
-    </div>
-  );
-}

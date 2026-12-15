@@ -15,8 +15,10 @@ import { Route as AttendanceRouteImport } from './routes/attendance'
 import { Route as ClassesRouteImport } from './routes/classes'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as SalaryRouteImport } from './routes/salary'
+import { Route as AssessmentsIndexRouteImport } from './routes/assessments.index'
 import { Route as AssessmentsAssessmentIdRouteImport } from './routes/assessments.$assessmentId'
 import { Route as AssessmentsNewRouteImport } from './routes/assessments.new'
+import { Route as ClassesIndexRouteImport } from './routes/classes.index'
 import { Route as ClassesClassIdRouteImport } from './routes/classes.$classId'
 import { Route as StudentsStudentIdRouteImport } from './routes/students.$studentId'
 
@@ -50,6 +52,11 @@ const SalaryRoute = SalaryRouteImport.update({
   path: '/salary',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AssessmentsIndexRoute = AssessmentsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AssessmentsRoute,
+} as any)
 const AssessmentsAssessmentIdRoute = AssessmentsAssessmentIdRouteImport.update({
   id: '/$assessmentId',
   path: '/$assessmentId',
@@ -59,6 +66,11 @@ const AssessmentsNewRoute = AssessmentsNewRouteImport.update({
   id: '/new',
   path: '/new',
   getParentRoute: () => AssessmentsRoute,
+} as any)
+const ClassesIndexRoute = ClassesIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ClassesRoute,
 } as any)
 const ClassesClassIdRoute = ClassesClassIdRouteImport.update({
   id: '/$classId',
@@ -82,18 +94,20 @@ export interface FileRoutesByFullPath {
   '/assessments/new': typeof AssessmentsNewRoute
   '/classes/$classId': typeof ClassesClassIdRoute
   '/students/$studentId': typeof StudentsStudentIdRoute
+  '/assessments/': typeof AssessmentsIndexRoute
+  '/classes/': typeof ClassesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/assessments': typeof AssessmentsRouteWithChildren
   '/attendance': typeof AttendanceRoute
-  '/classes': typeof ClassesRouteWithChildren
   '/profile': typeof ProfileRoute
   '/salary': typeof SalaryRoute
   '/assessments/$assessmentId': typeof AssessmentsAssessmentIdRoute
   '/assessments/new': typeof AssessmentsNewRoute
   '/classes/$classId': typeof ClassesClassIdRoute
   '/students/$studentId': typeof StudentsStudentIdRoute
+  '/assessments': typeof AssessmentsIndexRoute
+  '/classes': typeof ClassesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -107,6 +121,8 @@ export interface FileRoutesById {
   '/assessments/new': typeof AssessmentsNewRoute
   '/classes/$classId': typeof ClassesClassIdRoute
   '/students/$studentId': typeof StudentsStudentIdRoute
+  '/assessments/': typeof AssessmentsIndexRoute
+  '/classes/': typeof ClassesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -121,18 +137,20 @@ export interface FileRouteTypes {
     | '/assessments/new'
     | '/classes/$classId'
     | '/students/$studentId'
+    | '/assessments/'
+    | '/classes/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/assessments'
     | '/attendance'
-    | '/classes'
     | '/profile'
     | '/salary'
     | '/assessments/$assessmentId'
     | '/assessments/new'
     | '/classes/$classId'
     | '/students/$studentId'
+    | '/assessments'
+    | '/classes'
   id:
     | '__root__'
     | '/'
@@ -145,6 +163,8 @@ export interface FileRouteTypes {
     | '/assessments/new'
     | '/classes/$classId'
     | '/students/$studentId'
+    | '/assessments/'
+    | '/classes/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -201,6 +221,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SalaryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/assessments/': {
+      id: '/assessments/'
+      path: '/'
+      fullPath: '/assessments/'
+      preLoaderRoute: typeof AssessmentsIndexRouteImport
+      parentRoute: typeof AssessmentsRoute
+    }
     '/assessments/$assessmentId': {
       id: '/assessments/$assessmentId'
       path: '/$assessmentId'
@@ -214,6 +241,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/assessments/new'
       preLoaderRoute: typeof AssessmentsNewRouteImport
       parentRoute: typeof AssessmentsRoute
+    }
+    '/classes/': {
+      id: '/classes/'
+      path: '/'
+      fullPath: '/classes/'
+      preLoaderRoute: typeof ClassesIndexRouteImport
+      parentRoute: typeof ClassesRoute
     }
     '/classes/$classId': {
       id: '/classes/$classId'
@@ -235,11 +269,13 @@ declare module '@tanstack/react-router' {
 interface AssessmentsRouteChildren {
   AssessmentsAssessmentIdRoute: typeof AssessmentsAssessmentIdRoute
   AssessmentsNewRoute: typeof AssessmentsNewRoute
+  AssessmentsIndexRoute: typeof AssessmentsIndexRoute
 }
 
 const AssessmentsRouteChildren: AssessmentsRouteChildren = {
   AssessmentsAssessmentIdRoute: AssessmentsAssessmentIdRoute,
   AssessmentsNewRoute: AssessmentsNewRoute,
+  AssessmentsIndexRoute: AssessmentsIndexRoute,
 }
 
 const AssessmentsRouteWithChildren = AssessmentsRoute._addFileChildren(
@@ -248,10 +284,12 @@ const AssessmentsRouteWithChildren = AssessmentsRoute._addFileChildren(
 
 interface ClassesRouteChildren {
   ClassesClassIdRoute: typeof ClassesClassIdRoute
+  ClassesIndexRoute: typeof ClassesIndexRoute
 }
 
 const ClassesRouteChildren: ClassesRouteChildren = {
   ClassesClassIdRoute: ClassesClassIdRoute,
+  ClassesIndexRoute: ClassesIndexRoute,
 }
 
 const ClassesRouteWithChildren =

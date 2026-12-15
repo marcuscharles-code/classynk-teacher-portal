@@ -22,8 +22,6 @@ const NAV = [
     { to: "/attendance", label: "Class attendance", icon: CalendarCheck },
     { to: "/classes", label: "My classes", icon: GraduationCap },
     { to: "/assessments", label: "CBT tests & exams", icon: FileQuestion },
-    { to: "/assignments", label: "Assignments", icon: ClipboardList },
-    { to: "/performance", label: "Student performance", icon: LineChart },
   ] },
 ] as const;
 
@@ -114,7 +112,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </DropdownMenu>
           <Link to="/profile" className="flex items-center gap-2 rounded-full py-1 pl-1 pr-3 hover:bg-muted">
             <Initials name={`${t.firstName} ${t.lastName}`} className="bg-primary text-primary-foreground" />
-            <span className="hidden text-sm font-medium sm:inline">{t.title} {t.lastName}</span>
+            <span className="hidden text-sm font-medium sm:inline">{t.lastName}</span>
           </Link>
         </header>
         <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:py-8">{children}</main>
