@@ -45,3 +45,6 @@ use the editor.
 
 ## Portal layout
 - Keep the desktop sidebar spacer non-shrinking and SidebarInset min-w-0 with flex-1 rather than w-full, so content fits beside the open sidebar without page-wide horizontal scrolling.
+
+## Portal session
+- Keep the signed-in flag in session.ts under its own storage key, separate from the demo data key, so signing out never clears saved demo records.

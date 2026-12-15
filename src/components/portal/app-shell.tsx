@@ -1,11 +1,15 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Bell, CalendarCheck, ClipboardList, GraduationCap, LayoutDashboard, LineChart, RotateCcw, User, Wallet, FileQuestion } from "lucide-react";
-import type { ReactNode } from "react";
+import { Bell, CalendarCheck, ClipboardList, ChevronDown, GraduationCap, LayoutDashboard, LineChart, LogOut, RotateCcw, User, Wallet, FileQuestion } from "lucide-react";
+import { useState, type ReactNode } from "react";
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader,
   SidebarInset, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { usePortal } from "@/lib/portal-store";
 import { fmtDateTime } from "@/lib/dates";
@@ -27,7 +31,8 @@ const NAV = [
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const { data, mutate, resetDemo } = usePortal();
+  const { data, mutate, resetDemo, signOut } = usePortal();
+  const [confirmSignOut, setConfirmSignOut] = useState(false);
   const t = data.teacher;
   const unread = data.notifications.filter((n) => !n.read).length;
 
@@ -110,12 +115,48 @@ export function AppShell({ children }: { children: ReactNode }) {
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
-          <Link to="/profile" className="flex items-center gap-2 rounded-full py-1 pl-1 pr-3 hover:bg-muted">
-            <Initials name={`${t.firstName} ${t.lastName}`} className="bg-primary text-primary-foreground" />
-            <span className="hidden text-sm font-medium sm:inline">{t.lastName}</span>
-          </Link>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button type="button" className="flex items-center gap-2 rounded-full py-1 pl-1 pr-2 hover:bg-muted" aria-label="Account menu">
+                <Initials name={`${t.firstName} ${t.lastName}`} className="bg-primary text-primary-foreground" />
+                <span className="hidden text-sm font-medium sm:inline">{t.lastName}</span>
+                <ChevronDown className="hidden size-4 text-muted-foreground sm:inline" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-60">
+              <DropdownMenuLabel>
+                <p className="text-sm font-semibold">{t.firstName} {t.lastName}</p>
+                <p className="text-xs font-normal text-muted-foreground">{t.employeeId} · Class teacher</p>
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem asChild>
+                <Link to="/profile"><User className="size-4" />My profile</Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link to="/salary"><Wallet className="size-4" />Salary &amp; staff info</Link>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => setConfirmSignOut(true)}>
+                <LogOut className="size-4" />Log out
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </header>
         <div className="mx-auto min-w-0 w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:py-8">{children}</div>
+        <AlertDialog open={confirmSignOut} onOpenChange={setConfirmSignOut}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Log out of Classynk?</AlertDialogTitle>
+              <AlertDialogDescription>
+                You'll be signed out of the teacher portal. Your demo changes stay saved in this browser.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Stay signed in</AlertDialogCancel>
+              <AlertDialogAction onClick={signOut}>Log out</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </SidebarInset>
     </SidebarProvider>
   );

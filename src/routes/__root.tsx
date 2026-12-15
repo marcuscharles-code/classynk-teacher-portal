@@ -13,8 +13,9 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
-import { PortalProvider } from "@/lib/portal-store";
+import { PortalProvider, usePortal } from "@/lib/portal-store";
 import { AppShell } from "@/components/portal/app-shell";
+import { SignedOut } from "@/components/portal/signed-out";
 
 function NotFoundComponent() {
   return (
@@ -123,6 +124,18 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+function PortalFrame() {
+  const { signedIn } = usePortal();
+
+  if (!signedIn) return <SignedOut />;
+
+  return (
+    <AppShell>
+      <Outlet />
+    </AppShell>
+  );
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
@@ -130,9 +143,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <PortalProvider>
-        <AppShell>
-          <Outlet />
-        </AppShell>
+        <PortalFrame />
         <Toaster position="top-right" richColors />
       </PortalProvider>
     </QueryClientProvider>

@@ -1,6 +1,10 @@
 # Teacher portal roadmap
 
-## Current request: tablet and large-screen layout
+## Current request: logout button
+- [x] Put Log out in the header account menu with a confirmation step, and show a signed-out screen with Sign back in.
+- [x] Keep the signed-in flag in its own storage key so demo data survives a sign-out; verified in tests and the preview.
+
+## Previous request: tablet and large-screen layout
 - [x] Size the main area to the space beside the open sidebar, retaining local table scrolling.
 - [x] Verified all eight portal screens at 768, 800, 1024, 1078, 1280, 1536 and 390px; open/closed desktop sidebar fits without page-wide horizontal scrolling.
 
