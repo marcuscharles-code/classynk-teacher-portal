@@ -2,8 +2,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
   Link,
+  Navigate,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
@@ -15,7 +17,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { PortalProvider, usePortal } from "@/lib/portal-store";
 import { AppShell } from "@/components/portal/app-shell";
-import { SignedOut } from "@/components/portal/signed-out";
+import { DEFAULT_SCHOOL } from "@/lib/schools";
 
 function NotFoundComponent() {
   return (
@@ -125,9 +127,21 @@ function RootShell({ children }: { children: ReactNode }) {
 }
 
 function PortalFrame() {
-  const { signedIn } = usePortal();
+  const { hydrated, signedIn } = usePortal();
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const isSchoolLogin = /^\/[^/]+\/login\/?$/.test(pathname);
 
-  if (!signedIn) return <SignedOut />;
+  if (isSchoolLogin) return <Outlet />;
+  if (!hydrated) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background" role="status">
+        <p className="text-sm text-muted-foreground">Loading teacher portal…</p>
+      </div>
+    );
+  }
+  if (!signedIn) {
+    return <Navigate to="/$schoolSlug/login" params={{ schoolSlug: DEFAULT_SCHOOL.slug }} replace />;
+  }
 
   return (
     <AppShell>

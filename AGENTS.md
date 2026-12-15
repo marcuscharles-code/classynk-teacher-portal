@@ -48,3 +48,4 @@ use the editor.
 
 ## Portal session
 - Keep the signed-in flag in session.ts under its own storage key, separate from the demo data key, so signing out never clears saved demo records.
+- Resolve demo school branding from the slug with schools.ts; keep login credentials and checks mock-only in auth.ts, never a backend authentication service.

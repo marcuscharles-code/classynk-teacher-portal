@@ -35,6 +35,10 @@
   --color-warning: var(--warning);
   --color-highlight: var(--highlight);
   --color-highlight-foreground: var(--highlight-foreground);
+  --color-school-primary: var(--school-primary);
+  --color-school-primary-foreground: var(--school-primary-foreground);
+  --color-school-accent: var(--school-accent);
+  --color-school-soft: var(--school-soft);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -73,6 +77,10 @@
   --accent-foreground: oklch(0.34 0.065 170);
   --highlight: oklch(0.79 0.155 68);
   --highlight-foreground: oklch(0.27 0.055 168);
+  --school-primary: #084236;
+  --school-primary-foreground: #FEFAF1;
+  --school-accent: #FC9F30;
+  --school-soft: #F9E4C7;
   --success: oklch(0.6 0.13 155);
   --success-foreground: oklch(1 0 0);
   --warning: oklch(0.79 0.155 68);

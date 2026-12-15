@@ -13,6 +13,7 @@ import {
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { usePortal } from "@/lib/portal-store";
 import { fmtDateTime } from "@/lib/dates";
+import { DEFAULT_SCHOOL } from "@/lib/schools";
 import { LogoMark } from "./logo";
 import { Initials } from "./ui";
 
@@ -83,7 +84,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b bg-background/85 px-4 backdrop-blur sm:px-6">
           <SidebarTrigger />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm text-muted-foreground">Lekki Heights Secondary School · First Term 2026/2027</p>
+            <p className="truncate text-sm text-muted-foreground">{DEFAULT_SCHOOL.name} · First Term 2026/2027</p>
           </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

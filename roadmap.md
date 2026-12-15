@@ -1,8 +1,13 @@
 # Teacher portal roadmap
 
-## Current request: logout button
-- [x] Put Log out in the header account menu with a confirmation step, and show a signed-out screen with Sign back in.
-- [x] Keep the signed-in flag in its own storage key so demo data survives a sign-out; verified in tests and the preview.
+## Current request: school-branded login
+- [x] Add a school-slug login route with demo school name, crest, motto and colours.
+- [x] Add validated demo email/password sign-in, loading, invalid-credential and unknown-school states.
+- [x] Route signed-out teachers to the school login without clearing browser-saved demo data.
+- [ ] Verify sign-in, sign-out, validation, unknown slugs, persistence and mobile/tablet/desktop layouts.
+
+## Completed: logout button
+- [x] Put Log out in the header account menu with a confirmation step, and keep demo data after sign-out.
 
 ## Previous request: tablet and large-screen layout
 - [x] Size the main area to the space beside the open sidebar, retaining local table scrolling.
