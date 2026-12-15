@@ -115,7 +115,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className="hidden text-sm font-medium sm:inline">{t.lastName}</span>
           </Link>
         </header>
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:py-8">{children}</main>
+        <div className="mx-auto min-w-0 w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:py-8">{children}</div>
       </SidebarInset>
     </SidebarProvider>
   );

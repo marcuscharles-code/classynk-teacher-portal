@@ -42,3 +42,6 @@ use the editor.
 - Use answerIsCorrect for all automatic scoring and review indicators to handle accepted answer variations consistently.
 - Keep unfinished papers as drafts; require complete questions and valid scheduling before any submission path.
 - Store CBT paper settings and image URLs in the browser mock records; no student exam runtime or external service is implied.
+
+## Portal layout
+- Keep the desktop sidebar spacer non-shrinking and SidebarInset min-w-0 with flex-1 rather than w-full, so content fits beside the open sidebar without page-wide horizontal scrolling.

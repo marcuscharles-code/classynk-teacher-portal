@@ -1,6 +1,10 @@
 # Teacher portal roadmap
 
-## Current request: question-setting page first
+## Current request: tablet and large-screen layout
+- [x] Size the main area to the space beside the open sidebar, retaining local table scrolling.
+- [x] Verified all eight portal screens at 768, 800, 1024, 1078, 1280, 1536 and 390px; open/closed desktop sidebar fits without page-wide horizontal scrolling.
+
+## Completed: question-setting page first
 - [x] Add a scalable question navigator, batch creation, reorder/duplicate/delete and sections.
 - [x] Support reference question types and paper settings with draft and submission validation.
 - [x] Verify creation, editing, persistence, preview and mobile layout: 30-question paper checked in the browser; all 23 tests passed.
