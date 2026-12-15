@@ -1,12 +1,13 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, ArrowRight, BookOpen, CalendarCheck, Clock, Loader2, Search, Users } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, CalendarCheck, Clock, LayoutGrid, Loader2, Search, Table2, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { EmptyState, FieldError, Initials, PageHeader, Panel, StatCard } from "@/components/portal/ui";
 import { attendanceRate, studentAttendance } from "@/lib/attendance";
 import { gradeFor, scoreTotal } from "@/lib/grading";
@@ -41,6 +42,8 @@ function ClassDetailPage() {
   const [scores, setScores] = useState<Record<string, ScoreRecord>>({});
   const [saving, setSaving] = useState(false);
   const [scoreError, setScoreError] = useState("");
+  const [view, setView] = useState<"table" | "cards">("table");
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (!subjects.includes(subject)) setSubject(subjects[0] ?? "");
@@ -55,6 +58,11 @@ function ClassDetailPage() {
   }, [data.scores, students.map((s) => s._id).join("|"), subject]);
 
   const filtered = students.filter((s) => `${s.firstName} ${s.lastName} ${s.admissionNumber}`.toLowerCase().includes(query.toLowerCase()));
+  const roster = filtered.map((student) => {
+    const studentScores = data.scores.filter((s) => s.studentId === student._id);
+    const avg = studentScores.length ? Math.round(studentScores.reduce((sum, s) => sum + scoreTotal(s), 0) / studentScores.length) : 0;
+    return { student, avg, rate: studentAttendance(data.attendance, classId, student._id).rate };
+  });
   const classScores = data.scores.filter((s) => students.some((student) => student._id === s.studentId));
   const average = classScores.length ? Math.round(classScores.reduce((sum, s) => sum + scoreTotal(s), 0) / classScores.length) : 0;
   const lessons = data.timetable.filter((t) => t.classId === classId).sort((a, b) => a.day - b.day || a.start.localeCompare(b.start));
@@ -94,15 +102,45 @@ function ClassDetailPage() {
       <Tabs defaultValue="students">
         <TabsList className="grid w-full grid-cols-3 sm:w-auto"><TabsTrigger value="students">Students</TabsTrigger><TabsTrigger value="timetable">Timetable</TabsTrigger><TabsTrigger value="scores">Score entry</TabsTrigger></TabsList>
         <TabsContent value="students" className="pt-3">
-          <Panel title="Class register" action={<div className="relative w-56"><Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" /><Input aria-label="Search students" placeholder="Search students" value={query} onChange={(e) => setQuery(e.target.value)} className="pl-9" /></div>}>
-            <div className="grid gap-3 md:grid-cols-2">
-              {filtered.map((student) => {
-                const studentScores = data.scores.filter((s) => s.studentId === student._id);
-                const avg = studentScores.length ? Math.round(studentScores.reduce((sum, s) => sum + scoreTotal(s), 0) / studentScores.length) : 0;
-                const attendance = studentAttendance(data.attendance, classId, student._id);
-                return <Link key={student._id} to="/students/$studentId" params={{ studentId: student._id }} className="group flex items-center gap-3 rounded-xl border p-4 transition-colors hover:border-highlight hover:bg-muted/40"><Initials name={`${student.firstName} ${student.lastName}`} /><div className="min-w-0 flex-1"><p className="truncate font-medium">{student.firstName} {student.lastName}</p><p className="text-xs text-muted-foreground">{student.admissionNumber} · {student.gender}</p><p className="mt-1 text-xs text-muted-foreground">Average {avg}% · Attendance {attendance.rate}%</p></div><ArrowRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-1" /></Link>;
-              })}
-            </div>
+          <Panel
+            title="Class register"
+            action={
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <div className="relative w-56"><Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" /><Input aria-label="Search students" placeholder="Search students" value={query} onChange={(e) => setQuery(e.target.value)} className="pl-9" /></div>
+                <ToggleGroup type="single" value={view} onValueChange={(v) => v && setView(v as "table" | "cards")} aria-label="Student list layout">
+                  <ToggleGroupItem value="table" aria-label="Table view" className="rounded-l-lg border"><Table2 className="size-4" /></ToggleGroupItem>
+                  <ToggleGroupItem value="cards" aria-label="Card view" className="rounded-r-lg border"><LayoutGrid className="size-4" /></ToggleGroupItem>
+                </ToggleGroup>
+              </div>
+            }
+          >
+            {view === "table" ? (
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow><TableHead>Student</TableHead><TableHead>Admission number</TableHead><TableHead>Gender</TableHead><TableHead className="text-right">Average</TableHead><TableHead className="text-right">Attendance</TableHead><TableHead className="w-10"><span className="sr-only">Open</span></TableHead></TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {roster.map(({ student, avg, rate }) => (
+                      <TableRow key={student._id} className="cursor-pointer transition-colors hover:bg-muted/40" onClick={() => navigate({ to: "/students/$studentId", params: { studentId: student._id } })}>
+                        <TableCell className="min-w-44"><div className="flex items-center gap-3"><Initials name={`${student.firstName} ${student.lastName}`} /><span className="font-medium">{student.firstName} {student.lastName}</span></div></TableCell>
+                        <TableCell className="text-muted-foreground">{student.admissionNumber}</TableCell>
+                        <TableCell className="capitalize text-muted-foreground">{student.gender}</TableCell>
+                        <TableCell className="text-right font-semibold">{avg}%</TableCell>
+                        <TableCell className="text-right font-semibold">{rate}%</TableCell>
+                        <TableCell><ArrowRight className="size-4 text-muted-foreground" /></TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            ) : (
+              <div className="grid gap-3 md:grid-cols-2">
+                {roster.map(({ student, avg, rate }) => (
+                  <Link key={student._id} to="/students/$studentId" params={{ studentId: student._id }} className="group flex items-center gap-3 rounded-xl border p-4 transition-colors hover:border-highlight hover:bg-muted/40"><Initials name={`${student.firstName} ${student.lastName}`} /><div className="min-w-0 flex-1"><p className="truncate font-medium">{student.firstName} {student.lastName}</p><p className="text-xs text-muted-foreground">{student.admissionNumber} · {student.gender}</p><p className="mt-1 text-xs text-muted-foreground">Average {avg}% · Attendance {rate}%</p></div><ArrowRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-1" /></Link>
+                ))}
+              </div>
+            )}
             {filtered.length === 0 && <EmptyState icon={Search} title="No matching students" description="Try a different name or admission number." />}
           </Panel>
         </TabsContent>
