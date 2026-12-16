@@ -31,7 +31,7 @@ use the editor.
 
 ## Teacher demo data
 - Keep teacher/class/student records backend-shaped with string IDs and ISO dates; room, level and teacher notes are explicitly demo-only presentation fields.
-- Keep the reference GitHub backend read-only; all portal actions use the existing browser mock store, never a backend connection.
+- Keep teaching records and portal mutations in the browser mock store; only school branding and authentication use the existing API, never a new backend.
 - Use class-access.ts for the teacher-visible projection and active roster, and recheck ownership inside attendance writes; direct page URLs must not expose other classes.
 - Treat attendanceRecords as the canonical registers and derive the UI attendance map from them; only present/absent and same-UTC-day writes match the reference backend.
 - Version the mock storage key when the persisted model changes, preventing incompatible old demo records from loading.
@@ -47,5 +47,5 @@ use the editor.
 - Keep the desktop sidebar spacer non-shrinking and SidebarInset min-w-0 with flex-1 rather than w-full, so content fits beside the open sidebar without page-wide horizontal scrolling.
 
 ## Portal session
-- Keep the signed-in flag in session.ts under its own storage key, separate from the demo data key, so signing out never clears saved demo records.
-- Resolve demo school branding from the slug with schools.ts; keep login credentials and checks mock-only in auth.ts, never a backend authentication service.
+- Keep the API auth session in session.ts separate from demo data; sign-out clears auth and bearer token but retains demo records and the last school slug.
+- Resolve school branding through the slug API; submit schoolId with login credentials and validate the returned teacher role and school before creating a session.

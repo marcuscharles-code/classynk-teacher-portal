@@ -1,10 +1,11 @@
 # Teacher portal roadmap
 
-## Current request: school-branded login
-- [x] Add a school-slug login route with demo school name, crest, motto and colours.
-- [x] Add validated demo email/password sign-in, loading, invalid-credential and unknown-school states.
-- [x] Route signed-out teachers to the school login without clearing browser-saved demo data.
-- [ ] Verify sign-in, sign-out, validation, unknown slugs, persistence and mobile/tablet/desktop layouts.
+## Current request: school-branded API login
+- [x] Load school branding from the school slug and display its name, logo and motto.
+- [x] Submit schoolId, email and password to the existing login API; validate the returned teacher session.
+- [x] Persist the bearer token for the API client and retain the school slug across logout and reloads.
+- [x] Keep teaching records mock-only and preserve their browser-saved demo data.
+- [x] Verify API payloads, failures, successful login, logout, persistence and responsive layouts with mocked network responses.
 
 ## Completed: logout button
 - [x] Put Log out in the header account menu with a confirmation step, and keep demo data after sign-out.

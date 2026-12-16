@@ -1,30 +1,29 @@
-import { getSchoolBySlug } from "./schools";
-import type { PortalData } from "./types";
+import type { LoginPayload, LoginResponse } from "@/types/auth";
 
-/** Demonstration-only credential; this is not a real authentication secret. */
-export const DEMO_TEACHER_PASSWORD = "Teach2026!";
-
-export type TeacherLoginResult =
-  | { ok: true }
-  | { ok: false; message: string };
-
-export function authenticateTeacher(
-  data: PortalData,
-  schoolSlug: string,
+export function createTeacherLoginPayload(
+  schoolId: string,
   email: string,
   password: string,
-): TeacherLoginResult {
-  const school = getSchoolBySlug(schoolSlug);
-  if (!school) return { ok: false, message: "This school could not be found." };
+): LoginPayload {
+  return { schoolId, email: email.trim(), password };
+}
 
-  if (data.user.schoolId !== school.id || data.teacher.schoolId !== school.id) {
-    return { ok: false, message: "This teacher account does not belong to the selected school." };
+/** Validate the parts of the API response that guard access to the teacher portal. */
+export function teacherLoginError(response: LoginResponse, schoolId: string): string | null {
+  if (!response.token) return "The login response did not include a session token.";
+  if (response.user.role !== "teacher")
+    return "This account is not authorized for the teacher portal.";
+  if (response.user.schoolId !== schoolId) return "This account does not belong to this school.";
+  if (response.mustChangePassword) {
+    return "You must change your password before accessing the teacher portal. Contact your school administrator.";
   }
+  return null;
+}
 
-  const emailMatches = email.trim().toLowerCase() === data.user.email.trim().toLowerCase();
-  if (!emailMatches || password !== DEMO_TEACHER_PASSWORD) {
-    return { ok: false, message: "The email or password is incorrect. Check your details and try again." };
+export function loginErrorMessage(error: unknown): string {
+  if (typeof error === "object" && error !== null && "message" in error) {
+    const message = (error as { message?: unknown }).message;
+    if (typeof message === "string" && message.trim()) return message;
   }
-
-  return { ok: true };
+  return "Sign in could not be completed. Please try again.";
 }

@@ -1,3 +1,4 @@
+export const DEFAULT_SCHOOL_SLUG = "greenfield-school-a0d726";
 
 export interface SchoolBrand {
   schoolId: string;

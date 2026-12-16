@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { SchoolLogin, SchoolNotFound } from "@/components/portal/school-login";
-import { getSchoolBySlug, loginUser } from "../../api/auth.api";
+import { getSchoolBySlug } from "../../api/auth.api";
 
 export const Route = createFileRoute("/$schoolSlug/login")({
   loader: async ({ params }) => {

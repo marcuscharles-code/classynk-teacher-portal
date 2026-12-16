@@ -29,9 +29,9 @@ export interface School {
 // ============================
 
 export interface LoginPayload {
+  schoolId: string;
   email: string;
   password: string;
-  schoolId?: string;
 }
 
 export interface InviteUserPayload {

@@ -13,10 +13,11 @@ import { toast } from "sonner";
 import { createSeed } from "./mock-data";
 import { teacherView } from "./class-access";
 import type { PortalData } from "./types";
+import type { SchoolBrand } from "./schools";
+import { clearAuthSession, loadAuthSession, loadLastSchool, saveAuthSession } from "./session";
 import type { LoginResponse } from "@/types/auth";
 
 const STORAGE_KEY = "classynk-teacher-portal-v3";
-const AUTH_STORAGE_KEY = "classynk-teacher-auth";
 
 interface MutateOptions {
   success?: string;
@@ -28,12 +29,13 @@ interface PortalContextValue {
   hydrated: boolean;
   signedIn: boolean;
   auth: LoginResponse | null;
+  school: SchoolBrand | null;
 
   mutate: (fn: (d: PortalData) => PortalData, opts?: MutateOptions) => Promise<boolean>;
 
   resetDemo: () => void;
   signOut: () => void;
-  signIn: (session: LoginResponse) => void;
+  signIn: (session: LoginResponse, school: SchoolBrand) => void;
 }
 
 const PortalContext = createContext<PortalContextValue | null>(null);
@@ -42,31 +44,29 @@ export function PortalProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<PortalData>(() => createSeed(new Date()));
 
   const [auth, setAuth] = useState<LoginResponse | null>(null);
+  const [school, setSchool] = useState<SchoolBrand | null>(null);
   const [hydrated, setHydrated] = useState(false);
 
   const dataRef = useRef(data);
   dataRef.current = data;
 
-  // Load saved portal data and authentication session
+  // Load saved portal data and authentication session after hydration.
   useEffect(() => {
     try {
       const rawData = window.localStorage.getItem(STORAGE_KEY);
-
-      if (rawData) {
-        setData(JSON.parse(rawData) as PortalData);
-      }
-
-      const rawAuth = window.localStorage.getItem(AUTH_STORAGE_KEY);
-
-      if (rawAuth) {
-        setAuth(JSON.parse(rawAuth) as LoginResponse);
-      }
-    } catch (error) {
-      console.error("Session hydration error:", error);
-      window.localStorage.removeItem(AUTH_STORAGE_KEY);
-    } finally {
-      setHydrated(true);
+      if (rawData) setData(JSON.parse(rawData) as PortalData);
+    } catch {
+      window.localStorage.removeItem(STORAGE_KEY);
     }
+
+    const storedSession = loadAuthSession();
+    if (storedSession) {
+      setAuth(storedSession.response);
+      setSchool(storedSession.school);
+    } else {
+      setSchool(loadLastSchool());
+    }
+    setHydrated(true);
   }, []);
 
   // Persist portal data
@@ -111,20 +111,16 @@ export function PortalProvider({ children }: { children: ReactNode }) {
     toast.success("Demo data has been reset");
   }, []);
 
-  // Clear authentication
   const signOut = useCallback(() => {
     setAuth(null);
-
-    window.localStorage.removeItem(AUTH_STORAGE_KEY);
-
+    clearAuthSession();
     toast.success("You have been signed out");
   }, []);
 
-  // Save real backend authentication
-  const signIn = useCallback((session: LoginResponse) => {
+  const signIn = useCallback((session: LoginResponse, school: SchoolBrand) => {
     setAuth(session);
-
-    window.localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(session));
+    setSchool(school);
+    saveAuthSession({ response: session, school });
   }, []);
 
   const signedIn = Boolean(auth?.token);
@@ -135,12 +131,13 @@ export function PortalProvider({ children }: { children: ReactNode }) {
       hydrated,
       signedIn,
       auth,
+      school,
       mutate,
       resetDemo,
       signOut,
       signIn,
     }),
-    [data, hydrated, signedIn, auth, mutate, resetDemo, signOut, signIn],
+    [data, hydrated, signedIn, auth, school, mutate, resetDemo, signOut, signIn],
   );
 
   return <PortalContext.Provider value={value}>{children}</PortalContext.Provider>;

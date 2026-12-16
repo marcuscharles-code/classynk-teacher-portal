@@ -74,7 +74,7 @@ const NAV = [
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const { data, mutate, resetDemo, signOut } = usePortal();
+  const { data, mutate, resetDemo, school, signOut } = usePortal();
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   const t = data.teacher;
   const unread = data.notifications.filter((n) => !n.read).length;
@@ -144,7 +144,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <SidebarTrigger />
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm text-muted-foreground">
-              school name· First Term 2026/2027
+              {school?.schoolName ?? "Classynk school"} · First Term 2026/2027
             </p>
           </div>
           <DropdownMenu>

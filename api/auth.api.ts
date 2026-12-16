@@ -6,6 +6,7 @@ import {
   ChangePasswordPayload,
   ChangePasswordResponse,
 } from "../src/types/auth";
+import type { SchoolBrand } from "../src/lib/schools";
 
 const authRoute = "/v1/auth";
 
@@ -14,7 +15,6 @@ export const loginUser = async (payload: LoginPayload): Promise<LoginResponse> =
     const response = await axiosClient.post(`${authRoute}/login`, payload);
     return response.data.data;
   } catch (error) {
-    console.error("Login error:", error);
     throw error;
   }
 };
@@ -51,7 +51,7 @@ export const getMe = async () => {
   }
 };
 
-export const getSchoolBySlug = async (slug: string) => {
+export const getSchoolBySlug = async (slug: string): Promise<SchoolBrand> => {
   try {
     const response = await axiosClient.get(`/${slug}`);
     return response.data.data;

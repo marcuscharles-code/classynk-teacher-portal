@@ -17,6 +17,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { PortalProvider, usePortal } from "@/lib/portal-store";
 import { AppShell } from "@/components/portal/app-shell";
+import { DEFAULT_SCHOOL_SLUG } from "@/lib/schools";
 
 function NotFoundComponent() {
   return (
@@ -137,7 +138,7 @@ function RootShell({ children }: { children: ReactNode }) {
 }
 
 function PortalFrame() {
-  const { hydrated, signedIn } = usePortal();
+  const { hydrated, school, signedIn } = usePortal();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const isSchoolLogin = /^\/[^/]+\/login\/?$/.test(pathname);
 
@@ -151,7 +152,11 @@ function PortalFrame() {
   }
   if (!signedIn) {
     return (
-      <Navigate to="/$schoolSlug/login" params={{ schoolSlug: school.slug }} replace />
+      <Navigate
+        to="/$schoolSlug/login"
+        params={{ schoolSlug: school?.slug ?? DEFAULT_SCHOOL_SLUG }}
+        replace
+      />
     );
   }
 
