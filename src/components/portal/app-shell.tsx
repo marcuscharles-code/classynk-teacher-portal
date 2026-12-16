@@ -59,7 +59,6 @@ const NAV = [
     items: [
       { to: "/", label: "Dashboard", icon: LayoutDashboard },
       { to: "/profile", label: "My profile", icon: User },
-      { to: "/salary", label: "Salary & staff info", icon: Wallet },
     ],
   },
   {
@@ -84,15 +83,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <Sidebar collapsible="offcanvas">
         <SidebarHeader className="px-4 py-5">
           <Link to="/" className="flex items-center gap-3">
-            <LogoMark className="size-9" />
-            <div className="leading-tight">
-              <p className="font-display text-lg font-semibold text-sidebar-accent-foreground">
-                Classynk
-              </p>
-              <p className="text-[11px] uppercase tracking-widest text-sidebar-primary">
-                Teacher portal
-              </p>
-            </div>
+            <img src="/CLASSYNK.orange.png" alt="Classynk Logo" className="h-10 w-auto" />
           </Link>
         </SidebarHeader>
         <SidebarContent>
@@ -126,18 +117,11 @@ export function AppShell({ children }: { children: ReactNode }) {
             </SidebarGroup>
           ))}
         </SidebarContent>
-        <SidebarFooter className="p-4">
+        {/* <SidebarFooter className="p-4">
           <div className="rounded-xl bg-sidebar-accent p-3 text-xs text-sidebar-foreground">
-            <p className="font-semibold text-sidebar-accent-foreground">Demo mode</p>
-            <p className="mt-1 opacity-80">Changes are saved in this browser only.</p>
-            <button
-              onClick={resetDemo}
-              className="mt-2 inline-flex items-center gap-1 font-medium text-sidebar-primary hover:underline"
-            >
-              <RotateCcw className="size-3" /> Reset demo data
-            </button>
+           
           </div>
-        </SidebarFooter>
+        </SidebarFooter> */}
       </Sidebar>
       <SidebarInset className="bg-background">
         <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b bg-background/85 px-4 backdrop-blur sm:px-6">
@@ -234,12 +218,6 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <Link to="/profile">
                   <User className="size-4" />
                   My profile
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link to="/salary">
-                  <Wallet className="size-4" />
-                  Salary &amp; staff info
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuSeparator />

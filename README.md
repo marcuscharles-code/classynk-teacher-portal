@@ -19,8 +19,6 @@ Create a premium, modern, responsive, easy-to-use teacher dashboard.
 
 1. **Teacher Dashboard & Profile:** Display personalized dashboard with assigned classes, subjects, upcoming lessons, attendance summary, pending assignments, examination activities, and notifications. Teachers can view and update permitted profile information.
 
-2. **Salary & Staff Information:** View salary details, payment history, employment information, allowances, deductions, and important school announcements. all info are read-only.
-
 3. **class Attendance:** Allow teachers to  mark their class studnet attendance, view daily attendance, attendance history, and monthly summaries.
 
 4. **Class Management:** Teachers can view their assigned classes, subjects, class timetables, and manage students within their assigned classes. Support viewing student profiles, academic performance, attendance, and relevant records.
