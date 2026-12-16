@@ -1,14 +1,23 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { SchoolLogin, SchoolNotFound } from "@/components/portal/school-login";
-import { getSchoolBySlug } from "@/lib/schools";
+import { getSchoolBySlug, loginUser } from "../../api/auth.api";
 
 export const Route = createFileRoute("/$schoolSlug/login")({
-  head: ({ params }) => {
-    const school = getSchoolBySlug(params.schoolSlug);
-    const title = school ? `${school.name} Teacher Sign In · Classynk` : "School Not Found · Classynk";
+  loader: async ({ params }) => {
+    return await getSchoolBySlug(params.schoolSlug);
+  },
+  
+  head: ({ loaderData }) => {
+    const school = loaderData;
+
+    const title = school
+      ? `${school.schoolName} Teacher Sign In · Classynk`
+      : "School Not Found · Classynk";
+
     const description = school
-      ? `Sign in to the ${school.name} teacher portal on Classynk.`
+      ? `Sign in to the ${school.schoolName} teacher portal on Classynk.`
       : "The requested school sign-in page could not be found.";
+
     return {
       meta: [
         { title },
@@ -20,13 +29,15 @@ export const Route = createFileRoute("/$schoolSlug/login")({
       ],
     };
   },
+
   component: SchoolLoginPage,
 });
 
 function SchoolLoginPage() {
   const { schoolSlug } = Route.useParams();
-  const school = getSchoolBySlug(schoolSlug);
+  const school = Route.useLoaderData();
 
   if (!school) return <SchoolNotFound slug={schoolSlug} />;
+
   return <SchoolLogin school={school} />;
 }
