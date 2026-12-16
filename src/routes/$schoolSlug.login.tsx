@@ -6,7 +6,7 @@ export const Route = createFileRoute("/$schoolSlug/login")({
   loader: async ({ params }) => {
     return await getSchoolBySlug(params.schoolSlug);
   },
-  
+
   head: ({ loaderData }) => {
     const school = loaderData;
 

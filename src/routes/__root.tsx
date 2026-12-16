@@ -17,7 +17,6 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { PortalProvider, usePortal } from "@/lib/portal-store";
 import { AppShell } from "@/components/portal/app-shell";
-import { DEFAULT_SCHOOL } from "@/lib/schools";
 
 function NotFoundComponent() {
   return (
@@ -88,13 +87,21 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Classynk Teacher Portal" },
-      { name: "description", content: "Classynk teacher portal: classes, attendance, CBT assessments, assignments and results." },
+      {
+        name: "description",
+        content:
+          "Classynk teacher portal: classes, attendance, CBT assessments, assignments and results.",
+      },
       { name: "author", content: "Classynk" },
       { property: "og:title", content: "Classynk Teacher Portal" },
-      { property: "og:description", content: "Classynk teacher portal: classes, attendance, CBT assessments, assignments and results." },
+      {
+        property: "og:description",
+        content:
+          "Classynk teacher portal: classes, attendance, CBT assessments, assignments and results.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-          ],
+    ],
     links: [
       {
         rel: "stylesheet",
@@ -103,7 +110,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" },
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap",
+      },
     ],
   }),
   shellComponent: RootShell,
@@ -140,7 +150,9 @@ function PortalFrame() {
     );
   }
   if (!signedIn) {
-    return <Navigate to="/$schoolSlug/login" params={{ schoolSlug: DEFAULT_SCHOOL.slug }} replace />;
+    return (
+      <Navigate to="/$schoolSlug/login" params={{ schoolSlug: school.slug }} replace />
+    );
   }
 
   return (
