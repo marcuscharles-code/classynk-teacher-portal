@@ -1,15 +1,54 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ArrowLeft, CheckCircle2, Clock, Edit3, Eye, FileQuestion, Loader2, Lock, Send, Unlock, Users } from "lucide-react";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  Clock,
+  Edit3,
+  Eye,
+  FileQuestion,
+  Loader2,
+  Lock,
+  Send,
+  Unlock,
+  Users,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { EmptyState, FieldError, PageHeader, Panel, StatCard, StatusBadge } from "@/components/portal/ui";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  EmptyState,
+  FieldError,
+  PageHeader,
+  Panel,
+  StatCard,
+  StatusBadge,
+} from "@/components/portal/ui";
 import { AssessmentForm } from "@/components/portal/assessment-form";
 import { fmtDateTime } from "@/lib/dates";
-import { answerIsCorrect, finalScore, needsManualMarking, studentCanSeeScore, totalMarks, validateAssessment } from "@/lib/grading";
+import {
+  answerIsCorrect,
+  finalScore,
+  needsManualMarking,
+  studentCanSeeScore,
+  totalMarks,
+  validateAssessment,
+} from "@/lib/grading";
 import { useLookups, usePortal } from "@/lib/portal-store";
 import type { AssessmentStatus } from "@/lib/types";
 import { toast } from "sonner";
@@ -18,9 +57,17 @@ export const Route = createFileRoute("/assessments/$assessmentId")({
   head: () => ({
     meta: [
       { title: "Assessment details · Classynk Teacher Portal" },
-      { name: "description", content: "Preview assessment questions, review student submissions and manage result release." },
+      {
+        name: "description",
+        content:
+          "Preview assessment questions, review student submissions and manage result release.",
+      },
       { property: "og:title", content: "Assessment details · Classynk Teacher Portal" },
-      { property: "og:description", content: "Preview assessment questions, review student submissions and manage result release." },
+      {
+        property: "og:description",
+        content:
+          "Preview assessment questions, review student submissions and manage result release.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -41,77 +88,451 @@ function AssessmentDetailPage() {
   const selectedSubmission = assessment?.submissions.find((s) => s.studentId === selectedStudent);
 
   useEffect(() => {
-    if (selectedSubmission) { setReviewScore(finalScore(selectedSubmission)); setReviewError(""); }
+    if (selectedSubmission) {
+      setReviewScore(finalScore(selectedSubmission));
+      setReviewError("");
+    }
   }, [selectedStudent]);
 
-  if (!assessment) return <EmptyState icon={FileQuestion} title="Assessment not found" description="It may have been removed when the demo data was reset." action={<Button asChild><Link to="/assessments">Back to assessments</Link></Button>} />;
+  if (!assessment)
+    return (
+      <EmptyState
+        icon={FileQuestion}
+        title="Assessment not found"
+        description="It may have been removed when the demo data was reset."
+        action={
+          <Button asChild>
+            <Link to="/assessments">Back to assessments</Link>
+          </Button>
+        }
+      />
+    );
   const marks = totalMarks(assessment.questions);
-  const average = assessment.submissions.length ? Math.round(assessment.submissions.reduce((sum, s) => sum + finalScore(s), 0) / assessment.submissions.length) : 0;
+  const average = assessment.submissions.length
+    ? Math.round(
+        assessment.submissions.reduce((sum, s) => sum + finalScore(s), 0) /
+          assessment.submissions.length,
+      )
+    : 0;
   const needsReview = assessment.submissions.some((s) => !s.reviewed);
   const editable = assessment.status === "draft" || assessment.status === "pending";
 
   async function changeStatus(status: AssessmentStatus, message: string) {
     if (status === "pending") {
       const issues = validateAssessment(assessment!);
-      if (issues.length) { toast.error(`${issues[0]?.message} Open the editor to complete the paper.`); return; }
+      if (issues.length) {
+        toast.error(`${issues[0]?.message} Open the editor to complete the paper.`);
+        return;
+      }
     }
     setBusy(status);
-    await mutate((d) => ({ ...d, assessments: d.assessments.map((a) => a.id === assessmentId ? { ...a, status, updatedAt: new Date().toISOString() } : a) }), { success: message });
+    await mutate(
+      (d) => ({
+        ...d,
+        assessments: d.assessments.map((a) =>
+          a.id === assessmentId ? { ...a, status, updatedAt: new Date().toISOString() } : a,
+        ),
+      }),
+      { success: message },
+    );
     setBusy("");
   }
 
   async function releaseResults() {
-    if (needsReview && needsManualMarking(assessment!)) { toast.error("Review every theory submission before releasing results."); return; }
+    if (needsReview && needsManualMarking(assessment!)) {
+      toast.error("Review every theory submission before releasing results.");
+      return;
+    }
     setBusy("release");
-    await mutate((d) => ({ ...d, assessments: d.assessments.map((a) => a.id === assessmentId ? { ...a, resultsReleased: true, updatedAt: new Date().toISOString() } : a) }), { success: "Results released to students" });
+    await mutate(
+      (d) => ({
+        ...d,
+        assessments: d.assessments.map((a) =>
+          a.id === assessmentId
+            ? { ...a, resultsReleased: true, updatedAt: new Date().toISOString() }
+            : a,
+        ),
+      }),
+      { success: "Results released to students" },
+    );
     setBusy("");
   }
 
   async function saveReview() {
-    if (!Number.isFinite(reviewScore) || reviewScore < 0 || reviewScore > marks) { setReviewError(`Enter a score between 0 and ${marks}.`); return; }
+    if (!Number.isFinite(reviewScore) || reviewScore < 0 || reviewScore > marks) {
+      setReviewError(`Enter a score between 0 and ${marks}.`);
+      return;
+    }
     setBusy("review");
-    const ok = await mutate((d) => ({ ...d, assessments: d.assessments.map((a) => a.id === assessmentId ? { ...a, submissions: a.submissions.map((s) => s.studentId === selectedStudent ? { ...s, manualScore: reviewScore, reviewed: true } : s) } : a) }), { success: "Submission review saved" });
+    const ok = await mutate(
+      (d) => ({
+        ...d,
+        assessments: d.assessments.map((a) =>
+          a.id === assessmentId
+            ? {
+                ...a,
+                submissions: a.submissions.map((s) =>
+                  s.studentId === selectedStudent
+                    ? { ...s, manualScore: reviewScore, reviewed: true }
+                    : s,
+                ),
+              }
+            : a,
+        ),
+      }),
+      { success: "Submission review saved" },
+    );
     setBusy("");
     if (ok) setSelectedStudent("");
   }
 
   return (
     <div className="space-y-6">
-      <Button asChild variant="ghost" className="-ml-3"><Link to="/assessments"><ArrowLeft />All assessments</Link></Button>
-      <PageHeader eyebrow={`${assessment.type.toUpperCase()} · ${className(assessment.classId)} · ${assessment.subject}`} title={assessment.title} description={`${fmtDateTime(assessment.startAt)} to ${fmtDateTime(assessment.endAt)} · ${assessment.durationMinutes} minutes`} actions={<><StatusBadge status={assessment.status} />{editable && <Button variant="outline" onClick={() => setEditing((v) => !v)}><Edit3 />{editing ? "Close editor" : "Edit assessment"}</Button>}</>} />
-      {editing ? <AssessmentForm assessment={assessment} onCancel={() => setEditing(false)} onSaved={() => setEditing(false)} /> : <>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <StatCard label="Questions" value={assessment.questions.length} hint={`${marks} total marks`} icon={FileQuestion} />
-          <StatCard label="Submissions" value={`${assessment.submissions.length}/${studentsIn(assessment.classId).length}`} hint="Students submitted" icon={Users} />
-          <StatCard label="Average score" value={`${average}/${marks}`} hint="Using final reviewed scores" icon={CheckCircle2} />
-          <StatCard label="Result visibility" value={assessment.resultMode === "auto" ? "Instant" : assessment.resultsReleased ? "Released" : "Hidden"} hint={assessment.resultMode === "auto" ? "Immediately after submission" : "Manual result release"} icon={assessment.resultMode === "auto" || assessment.resultsReleased ? Unlock : Lock} tone="accent" />
-        </div>
-        {assessment.reviewNote && <div className="rounded-xl border border-success/30 bg-success/10 p-4 text-sm text-success"><span className="font-semibold">Academic Office:</span> {assessment.reviewNote}</div>}
-        <Panel title="Assessment workflow">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div className="text-sm text-muted-foreground">{assessment.status === "draft" && "Save your questions, then submit the assessment to the Academic Office."}{assessment.status === "pending" && "The Academic Office is reviewing this assessment. You can still correct the paper and resubmit it."}{assessment.status === "approved" && "Approved by the Academic Office. Publish it when you are ready for students to see it."}{assessment.status === "published" && "Students can access this assessment during its scheduled window."}{assessment.status === "closed" && "This assessment is closed to further submissions."}</div>
-            <div className="flex flex-wrap gap-2">
-              {assessment.status === "draft" && <Button disabled={!!busy} onClick={() => void changeStatus("pending", "Assessment submitted for approval")}>{busy === "pending" ? <Loader2 className="animate-spin" /> : <Send />}Submit for approval</Button>}
-              {assessment.status === "approved" && <Button disabled={!!busy} onClick={() => void changeStatus("published", "Assessment published to students")}>{busy === "published" ? <Loader2 className="animate-spin" /> : <Unlock />}Publish assessment</Button>}
-              {assessment.status === "published" && <Button variant="outline" disabled={!!busy} onClick={() => void changeStatus("closed", "Assessment closed")}>Close assessment</Button>}
-              {assessment.resultMode === "manual" && !assessment.resultsReleased && (assessment.status === "published" || assessment.status === "closed") && <Button disabled={!!busy || assessment.submissions.length === 0} onClick={() => void releaseResults()}>{busy === "release" ? <Loader2 className="animate-spin" /> : <Unlock />}Release results</Button>}
-            </div>
+      <Button asChild variant="ghost" className="-ml-3">
+        <Link to="/assessments">
+          <ArrowLeft />
+          All assessments
+        </Link>
+      </Button>
+      <PageHeader
+        eyebrow={`${assessment.type.toUpperCase()} · ${className(assessment.classId)} · ${assessment.subject}`}
+        title={assessment.title}
+        description={`${fmtDateTime(assessment.startAt)} to ${fmtDateTime(assessment.endAt)} · ${assessment.durationMinutes} minutes`}
+        actions={
+          <>
+            <StatusBadge status={assessment.status} />
+            {editable && (
+              <Button variant="outline" onClick={() => setEditing((v) => !v)}>
+                <Edit3 />
+                {editing ? "Close editor" : "Edit assessment"}
+              </Button>
+            )}
+          </>
+        }
+      />
+      {editing ? (
+        <AssessmentForm
+          assessment={assessment}
+          onCancel={() => setEditing(false)}
+          onSaved={() => setEditing(false)}
+        />
+      ) : (
+        <>
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <StatCard
+              label="Questions"
+              value={assessment.questions.length}
+              hint={`${marks} total marks`}
+              icon={FileQuestion}
+            />
+            <StatCard
+              label="Submissions"
+              value={`${assessment.submissions.length}/${studentsIn(assessment.classId).length}`}
+              hint="Students submitted"
+              icon={Users}
+            />
+            <StatCard
+              label="Average score"
+              value={`${average}/${marks}`}
+              hint="Using final reviewed scores"
+              icon={CheckCircle2}
+            />
+            <StatCard
+              label="Result visibility"
+              value={
+                assessment.resultMode === "auto"
+                  ? "Instant"
+                  : assessment.resultsReleased
+                    ? "Released"
+                    : "Hidden"
+              }
+              hint={
+                assessment.resultMode === "auto"
+                  ? "Immediately after submission"
+                  : "Manual result release"
+              }
+              icon={assessment.resultMode === "auto" || assessment.resultsReleased ? Unlock : Lock}
+              tone="accent"
+            />
           </div>
-          {assessment.resultMode === "manual" && !assessment.resultsReleased && needsReview && <p className="mt-3 text-xs text-muted-foreground">Review all theory submissions before releasing results.</p>}
-        </Panel>
-        <Panel title="Question paper" action={<span className="text-xs text-muted-foreground">{assessment.shuffleQuestions ? "Questions shuffled" : "Fixed question order"}</span>}>
-          <p className="mb-5 rounded-xl bg-muted p-4 text-sm">{assessment.instructions || "No student instructions."}</p>
-          <ol className="space-y-5">{assessment.questions.map((q, i) => <li key={q.id}><div className="flex items-start justify-between gap-4"><div>{q.sectionTitle && (i === 0 || assessment.questions[i - 1]?.sectionTitle !== q.sectionTitle) && <h3 className="mb-2 font-semibold">{q.sectionTitle}</h3>}<p className="font-medium">{i + 1}. {q.text}</p></div><span className="shrink-0 text-xs text-muted-foreground">{q.marks} marks</span></div>{q.imageUrl && /^https:\/\//i.test(q.imageUrl) && <img src={q.imageUrl} alt={`Illustration for question ${i + 1}`} width={640} height={360} loading="lazy" referrerPolicy="no-referrer" className="mt-3 aspect-video w-full max-w-lg rounded-lg border object-contain" />}{q.acceptedAnswers?.length ? <p className="mt-2 text-xs text-muted-foreground">Accepted answers: {q.acceptedAnswers.join(", ")}</p> : null}{q.identificationAnswer && <p className="mt-2 text-xs text-muted-foreground">Identification answer: {q.identificationAnswer}</p>}{q.options.length > 0 && <ul className="mt-2 grid gap-2 sm:grid-cols-2">{q.options.map((o, oi) => <li key={oi} className={`rounded-lg border px-3 py-2 text-sm ${q.correctIndex === oi ? "border-success/40 bg-success/10" : ""}`}>{String.fromCharCode(65 + oi)}. {o}{q.correctIndex === oi && <span className="ml-2 text-xs font-medium text-success">Correct</span>}</li>)}</ul>}{q.answerText && <p className="mt-2 rounded-lg bg-muted p-3 text-xs text-muted-foreground"><span className="font-semibold">Answer guide:</span> {q.answerText}</p>}</li>)}</ol>
-        </Panel>
-        <Panel title="Student submissions" action={needsReview && <StatusBadge status="ungraded" label="Review needed" />}>
-          {assessment.submissions.length === 0 ? <EmptyState icon={Users} title="No submissions yet" description="Student submissions will appear here after the assessment starts." /> : <div className="overflow-x-auto"><Table><TableHeader><TableRow><TableHead>Student</TableHead><TableHead>Submitted</TableHead><TableHead className="text-right">Auto score</TableHead><TableHead className="text-right">Final score</TableHead><TableHead>Review</TableHead><TableHead>Student view</TableHead><TableHead /></TableRow></TableHeader><TableBody>{assessment.submissions.map((submission) => <TableRow key={submission.studentId}><TableCell className="font-medium">{studentName(submission.studentId)}</TableCell><TableCell>{fmtDateTime(submission.submittedAt)}</TableCell><TableCell className="text-right">{submission.autoScore}/{marks}</TableCell><TableCell className="text-right font-semibold">{finalScore(submission)}/{marks}</TableCell><TableCell><StatusBadge status={submission.reviewed ? "graded" : "ungraded"} /></TableCell><TableCell className="text-sm">{studentCanSeeScore(assessment) ? "Score visible" : "Score hidden"}</TableCell><TableCell><Button size="sm" variant="outline" onClick={() => setSelectedStudent(submission.studentId)}><Eye />Review</Button></TableCell></TableRow>)}</TableBody></Table></div>}
-        </Panel>
-      </>}
+          {assessment.reviewNote && (
+            <div className="rounded-xl border border-success/30 bg-success/10 p-4 text-sm text-success">
+              <span className="font-semibold">Academic Office:</span> {assessment.reviewNote}
+            </div>
+          )}
+          <Panel title="Assessment workflow">
+            <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+              <div className="text-sm text-muted-foreground">
+                {assessment.status === "draft" &&
+                  "Save your questions, then submit the assessment to the Academic Office."}
+                {assessment.status === "pending" &&
+                  "The Academic Office is reviewing this assessment. You can still correct the paper and resubmit it."}
+                {assessment.status === "approved" &&
+                  "Approved by the Academic Office. Publish it when you are ready for students to see it."}
+                {assessment.status === "published" &&
+                  "Students can access this assessment during its scheduled window."}
+                {assessment.status === "closed" &&
+                  "This assessment is closed to further submissions."}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {assessment.status === "draft" && (
+                  <Button
+                    disabled={!!busy}
+                    onClick={() =>
+                      void changeStatus("pending", "Assessment submitted for approval")
+                    }
+                  >
+                    {busy === "pending" ? <Loader2 className="animate-spin" /> : <Send />}Submit for
+                    approval
+                  </Button>
+                )}
+                {assessment.status === "approved" && (
+                  <Button
+                    disabled={!!busy}
+                    onClick={() =>
+                      void changeStatus("published", "Assessment published to students")
+                    }
+                  >
+                    {busy === "published" ? <Loader2 className="animate-spin" /> : <Unlock />}
+                    Publish assessment
+                  </Button>
+                )}
+                {assessment.status === "published" && (
+                  <Button
+                    variant="outline"
+                    disabled={!!busy}
+                    onClick={() => void changeStatus("closed", "Assessment closed")}
+                  >
+                    Close assessment
+                  </Button>
+                )}
+                {assessment.resultMode === "manual" &&
+                  !assessment.resultsReleased &&
+                  (assessment.status === "published" || assessment.status === "closed") && (
+                    <Button
+                      disabled={!!busy || assessment.submissions.length === 0}
+                      onClick={() => void releaseResults()}
+                    >
+                      {busy === "release" ? <Loader2 className="animate-spin" /> : <Unlock />}
+                      Release results
+                    </Button>
+                  )}
+              </div>
+            </div>
+            {assessment.resultMode === "manual" && !assessment.resultsReleased && needsReview && (
+              <p className="mt-3 text-xs text-muted-foreground">
+                Review all theory submissions before releasing results.
+              </p>
+            )}
+          </Panel>
+          <Panel
+            title="Question paper"
+            action={
+              <span className="text-xs text-muted-foreground">
+                {assessment.shuffleQuestions ? "Questions shuffled" : "Fixed question order"}
+              </span>
+            }
+          >
+            <p className="mb-5 rounded-xl bg-muted p-4 text-sm">
+              {assessment.instructions || "No student instructions."}
+            </p>
+            <ol className="space-y-5">
+              {assessment.questions.map((q, i) => (
+                <li key={q.id}>
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      {q.sectionTitle &&
+                        (i === 0 ||
+                          assessment.questions[i - 1]?.sectionTitle !== q.sectionTitle) && (
+                          <h3 className="mb-2 font-semibold">{q.sectionTitle}</h3>
+                        )}
+                      <p className="font-medium">
+                        {i + 1}. {q.text}
+                      </p>
+                    </div>
+                    <span className="shrink-0 text-xs text-muted-foreground">{q.marks} marks</span>
+                  </div>
+                  {q.imageUrl && /^https:\/\//i.test(q.imageUrl) && (
+                    <img
+                      src={q.imageUrl}
+                      alt={`Illustration for question ${i + 1}`}
+                      width={640}
+                      height={360}
+                      loading="lazy"
+                      referrerPolicy="no-referrer"
+                      className="mt-3 aspect-video w-full max-w-lg rounded-lg border object-contain"
+                    />
+                  )}
+                  {q.acceptedAnswers?.length ? (
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      Accepted answers: {q.acceptedAnswers.join(", ")}
+                    </p>
+                  ) : null}
+                  {q.identificationAnswer && (
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      Identification answer: {q.identificationAnswer}
+                    </p>
+                  )}
+                  {q.options.length > 0 && (
+                    <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+                      {q.options.map((o, oi) => (
+                        <li
+                          key={oi}
+                          className={`rounded-lg border px-3 py-2 text-sm ${q.correctIndex === oi ? "border-success/40 bg-success/10" : ""}`}
+                        >
+                          {String.fromCharCode(65 + oi)}. {o}
+                          {q.correctIndex === oi && (
+                            <span className="ml-2 text-xs font-medium text-success">Correct</span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {q.answerText && (
+                    <p className="mt-2 rounded-lg bg-muted p-3 text-xs text-muted-foreground">
+                      <span className="font-semibold">Answer guide:</span> {q.answerText}
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </Panel>
+          <Panel
+            title="Student submissions"
+            action={needsReview && <StatusBadge status="ungraded" label="Review needed" />}
+          >
+            {assessment.submissions.length === 0 ? (
+              <EmptyState
+                icon={Users}
+                title="No submissions yet"
+                description="Student submissions will appear here after the assessment starts."
+              />
+            ) : (
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Student</TableHead>
+                      <TableHead>Submitted</TableHead>
+                      <TableHead className="text-right">Auto score</TableHead>
+                      <TableHead className="text-right">Final score</TableHead>
+                      <TableHead>Review</TableHead>
+                      <TableHead>Student view</TableHead>
+                      <TableHead />
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {assessment.submissions.map((submission) => (
+                      <TableRow key={submission.studentId}>
+                        <TableCell className="font-medium">
+                          {studentName(submission.studentId)}
+                        </TableCell>
+                        <TableCell>{fmtDateTime(submission.submittedAt)}</TableCell>
+                        <TableCell className="text-right">
+                          {submission.autoScore}/{marks}
+                        </TableCell>
+                        <TableCell className="text-right font-semibold">
+                          {finalScore(submission)}/{marks}
+                        </TableCell>
+                        <TableCell>
+                          <StatusBadge status={submission.reviewed ? "graded" : "ungraded"} />
+                        </TableCell>
+                        <TableCell className="text-sm">
+                          {studentCanSeeScore(assessment) ? "Score visible" : "Score hidden"}
+                        </TableCell>
+                        <TableCell>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setSelectedStudent(submission.studentId)}
+                          >
+                            <Eye />
+                            Review
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </Panel>
+        </>
+      )}
 
-      <Dialog open={!!selectedSubmission} onOpenChange={(open) => { if (!open) setSelectedStudent(""); }}>
+      <Dialog
+        open={!!selectedSubmission}
+        onOpenChange={(open) => {
+          if (!open) setSelectedStudent("");
+        }}
+      >
         <DialogContent className="max-h-[88vh] max-w-3xl overflow-y-auto">
-          <DialogHeader><DialogTitle>Review {studentName(selectedStudent)}</DialogTitle><DialogDescription>{assessment.title} · {marks} total marks</DialogDescription></DialogHeader>
-          {selectedSubmission && <><div className="space-y-5">{assessment.questions.map((q, i) => { const answer = selectedSubmission.answers[q.id]; const correct = answerIsCorrect(q, answer); return <div key={q.id} className="rounded-xl border p-4"><p className="text-sm font-medium">{i + 1}. {q.text}</p><p className="mt-2 text-sm"><span className="text-muted-foreground">Student answer: </span>{typeof answer === "number" && q.options[answer] ? q.options[answer] : String(answer ?? "No answer")}</p>{q.type !== "theory" && <p className={`mt-1 text-xs ${correct ? "text-success" : "text-destructive"}`}>{correct ? "Correct" : "Not correct"} · {q.marks} marks available</p>}{q.type === "theory" && <p className="mt-2 rounded-lg bg-muted p-3 text-xs text-muted-foreground">Guide: {q.answerText || "No model answer provided."}</p>}</div>; })}</div><div className="rounded-xl bg-secondary p-4"><Label htmlFor="review-score">Final score (out of {marks})</Label><Input id="review-score" type="number" min={0} max={marks} value={reviewScore} onChange={(e) => setReviewScore(Number(e.target.value))} className="mt-2 bg-card" /><FieldError message={reviewError} /><p className="mt-2 text-xs text-muted-foreground">Saving marks this submission as reviewed. You can adjust the automatic score where needed.</p></div><div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setSelectedStudent("")}>Cancel</Button><Button onClick={saveReview} disabled={busy === "review"}>{busy === "review" && <Loader2 className="animate-spin" />}Save review</Button></div></>}
+          <DialogHeader>
+            <DialogTitle>Review {studentName(selectedStudent)}</DialogTitle>
+            <DialogDescription>
+              {assessment.title} · {marks} total marks
+            </DialogDescription>
+          </DialogHeader>
+          {selectedSubmission && (
+            <>
+              <div className="space-y-5">
+                {assessment.questions.map((q, i) => {
+                  const answer = selectedSubmission.answers[q.id];
+                  const correct = answerIsCorrect(q, answer);
+                  return (
+                    <div key={q.id} className="rounded-xl border p-4">
+                      <p className="text-sm font-medium">
+                        {i + 1}. {q.text}
+                      </p>
+                      <p className="mt-2 text-sm">
+                        <span className="text-muted-foreground">Student answer: </span>
+                        {typeof answer === "number" && q.options[answer]
+                          ? q.options[answer]
+                          : String(answer ?? "No answer")}
+                      </p>
+                      {q.type !== "theory" && (
+                        <p
+                          className={`mt-1 text-xs ${correct ? "text-success" : "text-destructive"}`}
+                        >
+                          {correct ? "Correct" : "Not correct"} · {q.marks} marks available
+                        </p>
+                      )}
+                      {q.type === "theory" && (
+                        <p className="mt-2 rounded-lg bg-muted p-3 text-xs text-muted-foreground">
+                          Guide: {q.answerText || "No model answer provided."}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="rounded-xl bg-secondary p-4">
+                <Label htmlFor="review-score">Final score (out of {marks})</Label>
+                <Input
+                  id="review-score"
+                  type="number"
+                  min={0}
+                  max={marks}
+                  value={reviewScore}
+                  onChange={(e) => setReviewScore(Number(e.target.value))}
+                  className="mt-2 bg-card"
+                />
+                <FieldError message={reviewError} />
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Saving marks this submission as reviewed. You can adjust the automatic score where
+                  needed.
+                </p>
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button variant="outline" onClick={() => setSelectedStudent("")}>
+                  Cancel
+                </Button>
+                <Button onClick={saveReview} disabled={busy === "review"}>
+                  {busy === "review" && <Loader2 className="animate-spin" />}Save review
+                </Button>
+              </div>
+            </>
+          )}
         </DialogContent>
       </Dialog>
     </div>
