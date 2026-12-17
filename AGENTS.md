@@ -31,7 +31,7 @@ use the editor.
 
 ## Teacher demo data
 - Keep teacher/class/student records backend-shaped with string IDs and ISO dates; room, level and teacher notes are explicitly demo-only presentation fields.
-- Keep teaching records and portal mutations in the browser mock store; only school branding and authentication use the existing API, never a new backend.
+- Keep teaching records and portal mutations in the browser mock store; only school branding, authentication and the assessments list read from the existing API (api/*.api.ts, fetched client-side so the bearer token applies), never a new backend.
 - Use class-access.ts for the teacher-visible projection and active roster, and recheck ownership inside attendance writes; direct page URLs must not expose other classes.
 - Treat attendanceRecords as the canonical registers and derive the UI attendance map from them; only present/absent and same-UTC-day writes match the reference backend.
 - Version the mock storage key when the persisted model changes, preventing incompatible old demo records from loading.

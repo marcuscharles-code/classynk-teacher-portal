@@ -1,6 +1,18 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
-import { ArrowRight, CheckCircle2, Clock, FileQuestion, Plus, Search, Send } from "lucide-react";
+import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import {
+  AlertCircle,
+  ArrowRight,
+  CheckCircle2,
+  Clock,
+  FileQuestion,
+  Loader2,
+  Plus,
+  RefreshCw,
+  Search,
+  Send,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -20,8 +32,7 @@ import {
 } from "@/components/ui/table";
 import { EmptyState, PageHeader, Panel, StatCard, StatusBadge } from "@/components/portal/ui";
 import { fmtDateTime } from "@/lib/dates";
-import { totalMarks } from "@/lib/grading";
-import { useLookups, usePortal } from "@/lib/portal-store";
+import { getAssessments } from "../../api/assessments.api";
 
 export const Route = createFileRoute("/assessments/")({
   head: () => ({
@@ -46,18 +57,26 @@ export const Route = createFileRoute("/assessments/")({
 });
 
 function AssessmentsPage() {
-  const { data } = usePortal();
-  const { className } = useLookups();
+  const assessmentsQuery = useQuery({
+    queryKey: ["assessments"],
+    queryFn: getAssessments,
+  });
+  const assessments = useMemo(() => assessmentsQuery.data ?? [], [assessmentsQuery.data]);
+  const classes = useMemo(() => {
+    const byId = new Map<string, string>();
+    for (const a of assessments) byId.set(a.classId, a.className || a.classId);
+    return [...byId].map(([id, name]) => ({ id, name }));
+  }, [assessments]);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("all");
   const [classId, setClassId] = useState("all");
-  const filtered = data.assessments.filter(
+  const filtered = assessments.filter(
     (a) =>
       (status === "all" || a.status === status) &&
       (classId === "all" || a.classId === classId) &&
       `${a.title} ${a.subject}`.toLowerCase().includes(query.toLowerCase()),
   );
-  const reviewCount = data.assessments.filter((a) => a.submissions.some((s) => !s.reviewed)).length;
+  const reviewCount = assessments.filter((a) => a.submissions.some((s) => !s.reviewed)).length;
   return (
     <div className="space-y-6">
       <PageHeader
@@ -76,19 +95,19 @@ function AssessmentsPage() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           label="All assessments"
-          value={data.assessments.length}
+          value={assessmentsQuery.isPending ? "—" : assessments.length}
           hint="CA, exams and mocks"
           icon={FileQuestion}
         />
         <StatCard
           label="Awaiting approval"
-          value={data.assessments.filter((a) => a.status === "pending").length}
+          value={assessments.filter((a) => a.status === "pending").length}
           hint="Submitted to Academic Office"
           icon={Send}
         />
         <StatCard
           label="Ready to publish"
-          value={data.assessments.filter((a) => a.status === "approved").length}
+          value={assessments.filter((a) => a.status === "approved").length}
           hint="Approved assessments"
           icon={CheckCircle2}
         />
@@ -131,15 +150,42 @@ function AssessmentsPage() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All classes</SelectItem>
-              {data.classes.map((c) => (
-                <SelectItem key={c._id} value={c._id}>
-                  {c.displayName}
+              {classes.map((c) => (
+                <SelectItem key={c.id} value={c.id}>
+                  {c.name}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
         </div>
-        {filtered.length === 0 ? (
+        {assessmentsQuery.isPending ? (
+          <div
+            role="status"
+            className="flex items-center justify-center gap-2 py-16 text-sm text-muted-foreground"
+          >
+            <Loader2 className="size-4 animate-spin" />
+            Loading assessments…
+          </div>
+        ) : assessmentsQuery.isError ? (
+          <EmptyState
+            icon={AlertCircle}
+            title="Assessments could not be loaded"
+            description={
+              (assessmentsQuery.error as { message?: string } | null)?.message ||
+              "Please check your connection and try again."
+            }
+            action={
+              <Button
+                variant="outline"
+                onClick={() => void assessmentsQuery.refetch()}
+                disabled={assessmentsQuery.isFetching}
+              >
+                <RefreshCw className={assessmentsQuery.isFetching ? "animate-spin" : undefined} />
+                Try again
+              </Button>
+            }
+          />
+        ) : filtered.length === 0 ? (
           <EmptyState
             icon={FileQuestion}
             title="No assessments found"
@@ -179,20 +225,23 @@ function AssessmentsPage() {
                         {a.title}
                       </Link>
                       <p className="mt-1 text-xs uppercase text-muted-foreground">
-                        {a.type} · {totalMarks(a.questions)} marks ·{" "}
+                        {a.type} · {a.totalMarks} marks ·{" "}
                         {a.resultMode === "auto" ? "Automatic results" : "Manual release"}
                       </p>
                     </TableCell>
                     <TableCell>
-                      {className(a.classId)}
+                      {a.className || a.classId}
                       <p className="text-xs text-muted-foreground">{a.subject}</p>
                     </TableCell>
                     <TableCell className="min-w-36 text-sm">
-                      {fmtDateTime(a.startAt)}
+                      {a.startAt ? fmtDateTime(a.startAt) : "Not scheduled"}
                       <p className="text-xs text-muted-foreground">{a.durationMinutes} minutes</p>
                     </TableCell>
-                    <TableCell className="text-right">{a.questions.length}</TableCell>
-                    <TableCell className="text-right">{a.submissions.length}</TableCell>
+                    <TableCell className="text-right">{a.questionCount}</TableCell>
+                    <TableCell className="text-right">
+                      {a.submissions.length}
+                      <p className="text-xs text-muted-foreground">of {a.enrolledCount}</p>
+                    </TableCell>
                     <TableCell>
                       <StatusBadge status={a.status} />
                       {a.resultsReleased && (

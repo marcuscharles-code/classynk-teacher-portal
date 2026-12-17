@@ -29,3 +29,8 @@
 ## Earlier portal scope, not part of this model-alignment request
 - Assignment creation/grading pages and a dedicated performance page remain unfinished.
 - Full CBT workflow and score-entry verification remain unverified.
+
+## Current request: assessments from the backend
+- [x] Add list and single-assessment fetch functions to api/assessments.api.ts.
+- [x] Load the CBT tests & exams list from the backend with loading and error states.
+- [ ] Decide whether the single assessment page should also read from the backend (waiting on user; other pages left unchanged).
