@@ -33,4 +33,5 @@
 ## Current request: assessments from the backend
 - [x] Add list and single-assessment fetch functions to api/assessments.api.ts.
 - [x] Load the CBT tests & exams list from the backend with loading and error states.
-- [ ] Decide whether the single assessment page should also read from the backend (waiting on user; other pages left unchanged).
+- [x] Load single assessment details by ID from the backend; keep backend writes disconnected.
+- [x] Verify list, details, retry, empty states and authenticated requests in the browser.

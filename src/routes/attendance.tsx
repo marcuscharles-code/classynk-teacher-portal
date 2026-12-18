@@ -481,7 +481,7 @@ function AttendancePage() {
           description={`${selectedRecord.classDisplayName} · ${selectedRecord.academicYear} · ${
             selectedRecord.semester === 1 ? "First semester" : "Second semester"
           }`}
-          action={
+          actions={
             <Button variant="outline" onClick={backToHistory}>
               <ArrowLeft className="mr-2 h-4 w-4" />
               Back to history

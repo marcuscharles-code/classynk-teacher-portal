@@ -33,6 +33,7 @@ import {
 import { EmptyState, PageHeader, Panel, StatCard, StatusBadge } from "@/components/portal/ui";
 import { fmtDateTime } from "@/lib/dates";
 import { getAssessments } from "../../api/assessments.api";
+import { usePortal } from "@/lib/portal-store";
 
 export const Route = createFileRoute("/assessments/")({
   head: () => ({
@@ -57,9 +58,11 @@ export const Route = createFileRoute("/assessments/")({
 });
 
 function AssessmentsPage() {
+  const { auth } = usePortal();
   const assessmentsQuery = useQuery({
-    queryKey: ["assessments"],
+    queryKey: ["assessments", auth?.user.schoolId, auth?.user.id],
     queryFn: getAssessments,
+    retry: false,
   });
   const assessments = useMemo(() => assessmentsQuery.data ?? [], [assessmentsQuery.data]);
   const classes = useMemo(() => {
@@ -95,25 +98,25 @@ function AssessmentsPage() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           label="All assessments"
-          value={assessmentsQuery.isPending ? "—" : assessments.length}
+          value={assessmentsQuery.isSuccess ? assessments.length : "—"}
           hint="CA, exams and mocks"
           icon={FileQuestion}
         />
         <StatCard
           label="Awaiting approval"
-          value={assessments.filter((a) => a.status === "pending").length}
+          value={assessmentsQuery.isSuccess ? assessments.filter((a) => a.status === "pending").length : "—"}
           hint="Submitted to Academic Office"
           icon={Send}
         />
         <StatCard
           label="Ready to publish"
-          value={assessments.filter((a) => a.status === "approved").length}
+          value={assessmentsQuery.isSuccess ? assessments.filter((a) => a.status === "approved").length : "—"}
           hint="Approved assessments"
           icon={CheckCircle2}
         />
         <StatCard
           label="Submissions to review"
-          value={reviewCount}
+          value={assessmentsQuery.isSuccess ? reviewCount : "—"}
           hint="Assessments need attention"
           icon={Clock}
           tone="accent"

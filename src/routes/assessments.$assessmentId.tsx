@@ -1,5 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { getAssessmentById } from "../../api/assessments.api";
 import {
   ArrowLeft,
   CheckCircle2,
@@ -77,9 +79,14 @@ export const Route = createFileRoute("/assessments/$assessmentId")({
 
 function AssessmentDetailPage() {
   const { assessmentId } = Route.useParams();
-  const { data, mutate } = usePortal();
-  const { className, studentName, studentsIn } = useLookups();
-  const assessment = data.assessments.find((a) => a.id === assessmentId);
+  const { auth, mutate } = usePortal();
+  const { studentName } = useLookups();
+  const assessmentQuery = useQuery({
+    queryKey: ["assessment", auth?.user.schoolId, auth?.user.id, assessmentId],
+    queryFn: () => getAssessmentById(assessmentId),
+    retry: false,
+  });
+  const assessment = assessmentQuery.data;
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState("");
   const [selectedStudent, setSelectedStudent] = useState("");
@@ -94,12 +101,25 @@ function AssessmentDetailPage() {
     }
   }, [selectedStudent]);
 
+  if (assessmentQuery.isPending) return (
+    <div role="status" className="flex items-center justify-center gap-2 py-16 text-muted-foreground">
+      <Loader2 className="size-4 animate-spin" /> Loading assessment…
+    </div>
+  );
+  if (assessmentQuery.isError) return (
+    <EmptyState
+      icon={FileQuestion}
+      title={(assessmentQuery.error as { status?: number }).status === 404 ? "Assessment not found" : "Assessment could not be loaded"}
+      description={(assessmentQuery.error as { message?: string }).message || "Please try again."}
+      action={<div className="flex gap-2"><Button variant="outline" onClick={() => void assessmentQuery.refetch()}>Try again</Button><Button asChild><Link to="/assessments">Back to assessments</Link></Button></div>}
+    />
+  );
   if (!assessment)
     return (
       <EmptyState
         icon={FileQuestion}
         title="Assessment not found"
-        description="It may have been removed when the demo data was reset."
+        description="The assessment is unavailable."
         action={
           <Button asChild>
             <Link to="/assessments">Back to assessments</Link>
@@ -107,7 +127,7 @@ function AssessmentDetailPage() {
         }
       />
     );
-  const marks = totalMarks(assessment.questions);
+  const marks = assessment.totalMarks ?? totalMarks(assessment.questions);
   const average = assessment.submissions.length
     ? Math.round(
         assessment.submissions.reduce((sum, s) => sum + finalScore(s), 0) /
@@ -115,7 +135,7 @@ function AssessmentDetailPage() {
       )
     : 0;
   const needsReview = assessment.submissions.some((s) => !s.reviewed);
-  const editable = assessment.status === "draft" || assessment.status === "pending";
+  const editable = false; // Read-only until backend write endpoints are connected.
 
   async function changeStatus(status: AssessmentStatus, message: string) {
     if (status === "pending") {
@@ -195,9 +215,9 @@ function AssessmentDetailPage() {
         </Link>
       </Button>
       <PageHeader
-        eyebrow={`${assessment.type.toUpperCase()} · ${className(assessment.classId)} · ${assessment.subject}`}
+        eyebrow={`${assessment.type.toUpperCase()} · ${assessment.className || assessment.classId} · ${assessment.subject}`}
         title={assessment.title}
-        description={`${fmtDateTime(assessment.startAt)} to ${fmtDateTime(assessment.endAt)} · ${assessment.durationMinutes} minutes`}
+        description={`${assessment.startAt ? fmtDateTime(assessment.startAt) : "Not scheduled"}${assessment.endAt ? ` to ${fmtDateTime(assessment.endAt)}` : ""} · ${assessment.durationMinutes} minutes`}
         actions={
           <>
             <StatusBadge status={assessment.status} />
@@ -227,7 +247,7 @@ function AssessmentDetailPage() {
             />
             <StatCard
               label="Submissions"
-              value={`${assessment.submissions.length}/${studentsIn(assessment.classId).length}`}
+              value={`${assessment.submissions.length}/${assessment.enrolledCount}`}
               hint="Students submitted"
               icon={Users}
             />
@@ -261,6 +281,9 @@ function AssessmentDetailPage() {
             </div>
           )}
           <Panel title="Assessment workflow">
+            <p className="mb-4 rounded-xl bg-muted p-3 text-sm text-muted-foreground">
+              This assessment is loaded from your school. Editing, submission and result-release actions are not connected to the backend yet.
+            </p>
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
               <div className="text-sm text-muted-foreground">
                 {assessment.status === "draft" &&
@@ -277,7 +300,7 @@ function AssessmentDetailPage() {
               <div className="flex flex-wrap gap-2">
                 {assessment.status === "draft" && (
                   <Button
-                    disabled={!!busy}
+                    disabled
                     onClick={() =>
                       void changeStatus("pending", "Assessment submitted for approval")
                     }
@@ -288,7 +311,7 @@ function AssessmentDetailPage() {
                 )}
                 {assessment.status === "approved" && (
                   <Button
-                    disabled={!!busy}
+                    disabled
                     onClick={() =>
                       void changeStatus("published", "Assessment published to students")
                     }
@@ -300,7 +323,7 @@ function AssessmentDetailPage() {
                 {assessment.status === "published" && (
                   <Button
                     variant="outline"
-                    disabled={!!busy}
+                    disabled
                     onClick={() => void changeStatus("closed", "Assessment closed")}
                   >
                     Close assessment
@@ -310,7 +333,7 @@ function AssessmentDetailPage() {
                   !assessment.resultsReleased &&
                   (assessment.status === "published" || assessment.status === "closed") && (
                     <Button
-                      disabled={!!busy || assessment.submissions.length === 0}
+                      disabled
                       onClick={() => void releaseResults()}
                     >
                       {busy === "release" ? <Loader2 className="animate-spin" /> : <Unlock />}
@@ -527,7 +550,7 @@ function AssessmentDetailPage() {
                 <Button variant="outline" onClick={() => setSelectedStudent("")}>
                   Cancel
                 </Button>
-                <Button onClick={saveReview} disabled={busy === "review"}>
+                <Button onClick={saveReview} disabled>
                   {busy === "review" && <Loader2 className="animate-spin" />}Save review
                 </Button>
               </div>
