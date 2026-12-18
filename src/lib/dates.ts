@@ -15,6 +15,13 @@ export function fmtDateTime(iso: string): string {
 export function naira(n: number): string {
   return "₦" + n.toLocaleString("en-NG", { maximumFractionDigits: 0 });
 }
+export function fmtTimeSpent(seconds?: number): string {
+  if (seconds == null || !Number.isFinite(seconds) || seconds < 0) return "Not available";
+  const wholeSeconds = Math.floor(seconds);
+  const minutes = Math.floor(wholeSeconds / 60);
+  const remainder = wholeSeconds % 60;
+  return `${minutes} min${remainder ? ` ${remainder} sec` : ""}`;
+}
 export function toLocalInput(iso: string): string {
   if (!iso || !Number.isFinite(Date.parse(iso))) return "";
   const d = new Date(iso); const p = (n: number) => String(n).padStart(2, "0");

@@ -122,6 +122,10 @@ export interface Question {
 }
 export interface AssessmentSubmission {
   studentId: string;
+  studentName?: string;
+  admissionNumber?: string;
+  tabViolations?: number;
+  timeSpentSeconds?: number;
   submittedAt: string;
   answers: Record<string, string | number>;
   autoScore: number;

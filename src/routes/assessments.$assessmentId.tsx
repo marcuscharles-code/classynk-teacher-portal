@@ -60,7 +60,7 @@ import {
   StatusBadge,
 } from "@/components/portal/ui";
 import { AssessmentForm } from "@/components/portal/assessment-form";
-import { fmtDateTime } from "@/lib/dates";
+import { fmtDateTime, fmtTimeSpent } from "@/lib/dates";
 import {
   answerIsCorrect,
   canEditAssessment,
@@ -97,7 +97,7 @@ export const Route = createFileRoute("/assessments/$assessmentId")({
 function AssessmentDetailPage() {
   const { assessmentId } = Route.useParams();
   const { auth } = usePortal();
-  const { studentName } = useLookups();
+  const { studentName, studentById } = useLookups();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const actions = {
@@ -510,7 +510,7 @@ function AssessmentDetailPage() {
                     {assessment.submissions.map((submission) => (
                       <TableRow key={submission.studentId}>
                         <TableCell className="font-medium">
-                          {studentName(submission.studentId)}
+                          {submission.studentName || studentName(submission.studentId)}
                         </TableCell>
                         <TableCell>{fmtDateTime(submission.submittedAt)}</TableCell>
                         <TableCell className="text-right">
@@ -581,13 +581,84 @@ function AssessmentDetailPage() {
       >
         <DialogContent className="max-h-[88vh] max-w-3xl overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Review {studentName(selectedStudent)}</DialogTitle>
+            <DialogTitle>
+              Review {selectedSubmission?.studentName || studentName(selectedStudent)}
+            </DialogTitle>
             <DialogDescription>
               {assessment.title} · {marks} total marks
             </DialogDescription>
           </DialogHeader>
           {selectedSubmission && (
             <>
+              <section
+                aria-label="Submission overview"
+                className="rounded-xl border bg-muted/40 p-4"
+              >
+                <h3 className="mb-4 font-semibold">Submission overview</h3>
+                <dl className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3 [&_dt]:text-xs [&_dt]:text-muted-foreground [&_dd]:mt-1 [&_dd]:font-medium [&_dd]:break-words">
+                  <div>
+                    <dt>Student name</dt>
+                    <dd>{selectedSubmission.studentName || studentName(selectedStudent)}</dd>
+                  </div>
+                  <div>
+                    <dt>Admission number</dt>
+                    <dd>
+                      {selectedSubmission.admissionNumber ||
+                        studentById.get(selectedStudent)?.admissionNumber ||
+                        "Not available"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Student ID</dt>
+                    <dd className="break-all">{selectedSubmission.studentId}</dd>
+                  </div>
+                  <div>
+                    <dt>Submitted at</dt>
+                    <dd>
+                      {selectedSubmission.submittedAt
+                        ? fmtDateTime(selectedSubmission.submittedAt)
+                        : "Not available"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Time spent</dt>
+                    <dd>{fmtTimeSpent(selectedSubmission.timeSpentSeconds)}</dd>
+                  </div>
+                  <div>
+                    <dt>Tab violations</dt>
+                    <dd>{selectedSubmission.tabViolations ?? "Not available"}</dd>
+                  </div>
+                  <div>
+                    <dt>Auto score</dt>
+                    <dd>
+                      {selectedSubmission.autoScore}/{marks}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Manual score</dt>
+                    <dd>
+                      {selectedSubmission.manualScore == null
+                        ? "Not set"
+                        : `${selectedSubmission.manualScore}/${marks}`}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Final score</dt>
+                    <dd>
+                      {finalScore(selectedSubmission)}/{marks}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Review status</dt>
+                    <dd>
+                      <StatusBadge
+                        status={selectedSubmission.reviewed ? "graded" : "ungraded"}
+                        label={selectedSubmission.reviewed ? "Reviewed" : "Pending review"}
+                      />
+                    </dd>
+                  </div>
+                </dl>
+              </section>
               <div className="space-y-5">
                 {assessment.questions.map((q, i) => {
                   const answer = selectedSubmission.answers[q.id];
