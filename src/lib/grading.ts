@@ -26,7 +26,7 @@ export function autoScore(questions: Question[], answers: Record<string, string 
   }
   return s;
 }
-export function finalScore(sub: AssessmentSubmission): number { return sub.manualScore ?? sub.autoScore; }
+export function finalScore(sub: AssessmentSubmission): number { return sub.finalScore ?? sub.manualScore ?? sub.autoScore; }
 export function needsManualMarking(a: Assessment): boolean { return a.questions.some((q) => q.type === "theory"); }
 
 export interface AssessmentIssue { field: string; message: string; }
@@ -53,4 +53,12 @@ export function validateAssessment(a: Pick<Assessment, "title" | "classId" | "su
 /** Students may see their score only when results are automatic, or after the teacher releases them. */
 export function studentCanSeeScore(a: Pick<Assessment, "resultMode" | "resultsReleased">): boolean {
   return a.resultMode === "auto" || a.resultsReleased;
+}
+
+export function canEditAssessment(status: Assessment["status"]): boolean {
+  return status === "draft" || status === "pending";
+}
+export function reviewScoreError(score: number, marks: number): string {
+  return !Number.isFinite(score) || score < 0 || score > marks
+    ? `Enter a score between 0 and ${marks}.` : "";
 }

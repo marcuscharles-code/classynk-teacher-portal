@@ -79,3 +79,24 @@ export const closeAssessment = (assessmentId: string) =>
   transitionAssessment(assessmentId, "close");
 export const releaseAssessmentResults = (assessmentId: string) =>
   transitionAssessment(assessmentId, "release-results");
+
+/** Existing backend endpoints; permissions and writes remain on the school API. */
+export const updateAssessment = async (
+  assessmentId: string,
+  payload: CreateAssessmentPayload,
+): Promise<void> => {
+  await axiosClient.put(`${assessmentsRoute}/${encodeURIComponent(assessmentId)}`, payload);
+};
+export const deleteAssessment = async (assessmentId: string): Promise<void> => {
+  await axiosClient.delete(`${assessmentsRoute}/${encodeURIComponent(assessmentId)}`);
+};
+export const reviewSubmission = async (
+  assessmentId: string,
+  studentId: string,
+  score: number,
+): Promise<void> => {
+  await axiosClient.patch(
+    `${assessmentsRoute}/${encodeURIComponent(assessmentId)}/submissions/${encodeURIComponent(studentId)}/review`,
+    { score },
+  );
+};

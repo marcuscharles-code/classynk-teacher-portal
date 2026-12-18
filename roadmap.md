@@ -1,5 +1,10 @@
 # Teacher portal roadmap
 
+## Current request: connect existing edit, delete and review endpoints
+- [x] Connect PUT edits with upload-first images, DELETE confirmation, and PATCH final-score reviews.
+- [x] Limit edit/delete to draft or pending, preserve API errors, and refresh list/detail data.
+- [x] Verified exact endpoint payloads, upload-first edit retries, draft/pending permissions, review bounds and saved scores, deletion cancellation/failure/retry and refreshed list in the browser with mocked responses; all 66 tests passed and build OK. Live-server writes remain unverified.
+
 ## Current request: Cloudinary images and assessment creation
 - [x] Attach question images and upload them to Cloudinary before sending the paper.
 - [x] Send the six-type creation payload to the existing API, then submit by ID when requested.

@@ -126,6 +126,7 @@ export interface AssessmentSubmission {
   answers: Record<string, string | number>;
   autoScore: number;
   manualScore: number | null;
+  finalScore?: number;
   reviewed: boolean;
 }
 export interface Assessment {

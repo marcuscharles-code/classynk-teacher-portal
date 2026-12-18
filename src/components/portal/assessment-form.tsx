@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { createAssessment, submitAssessment } from "../../../api/assessments.api";
+import { createAssessment, submitAssessment, updateAssessment } from "../../../api/assessments.api";
 import {
   assessmentCreationPayload,
   uploadAttachedImages,
@@ -42,8 +42,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Panel } from "@/components/portal/ui";
 import { toLocalInput } from "@/lib/dates";
 import { createQuestion, moveQuestion, questionIssues } from "@/lib/question-builder";
-import { ownsClass } from "@/lib/class-access";
-import { totalMarks, validateAssessment } from "@/lib/grading";
+import { canEditAssessment, totalMarks, validateAssessment } from "@/lib/grading";
 import { newId, usePortal } from "@/lib/portal-store";
 import type { Assessment, AssessmentType, Question, QuestionType, ResultMode } from "@/lib/types";
 
@@ -120,19 +119,25 @@ function QuestionImage({ url }: { url: string | undefined }) {
 }
 
 export function AssessmentForm({ assessment, onCancel, onSaved }: AssessmentFormProps) {
-  const { data, mutate, hydrated, auth } = usePortal();
+  const { data, hydrated, auth } = usePortal();
   const queryClient = useQueryClient();
   const profile =
     typeof auth?.profile === "object" && auth.profile !== null
       ? (auth.profile as { currentClassId?: unknown; subjects?: unknown })
       : null;
   const classes = assessment
-    ? data.classes
+    ? [
+        {
+          _id: assessment.classId,
+          displayName:
+            (assessment as Assessment & { className?: string }).className || assessment.classId,
+        },
+      ]
     : typeof profile?.currentClassId === "string" && profile.currentClassId
       ? [{ _id: profile.currentClassId, displayName: "Assigned class" }]
       : [];
   const assignedSubjects = assessment
-    ? data.teacher.subjects
+    ? [assessment.subject]
     : Array.isArray(profile?.subjects)
       ? profile.subjects.filter((s): s is string => typeof s === "string")
       : [];
@@ -187,6 +192,11 @@ export function AssessmentForm({ assessment, onCancel, onSaved }: AssessmentForm
   const [stage, setStage] = useState("");
   const [createdId, setCreatedId] = useState("");
   const creation = useMutation({ mutationFn: createAssessment, retry: false });
+  const updating = useMutation({
+    mutationFn: (payload: Parameters<typeof updateAssessment>[1]) =>
+      updateAssessment(assessment!.id, payload),
+    retry: false,
+  });
   function clearAttachment(id: string) {
     setImageFiles((current) => {
       const next = { ...current };
@@ -194,14 +204,7 @@ export function AssessmentForm({ assessment, onCancel, onSaved }: AssessmentForm
       return next;
     });
   }
-  const subjects = [
-    ...new Set([
-      ...(assessment
-        ? data.assignments.filter((a) => a.classId === draft.classId).map((a) => a.subject)
-        : []),
-      ...assignedSubjects,
-    ]),
-  ];
+  const subjects = assignedSubjects;
   const readyCount = draft.questions.filter(
     (q) => questionIssues(q, !!imageFiles[q.id]).length === 0,
   ).length;
@@ -281,10 +284,14 @@ export function AssessmentForm({ assessment, onCancel, onSaved }: AssessmentForm
         ?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
-    if (!assessment) {
+    if (assessment && !canEditAssessment(assessment.status)) {
+      setIssues(["Only draft or pending assessments can be edited."]);
+      return;
+    }
+    {
       if (
-        !classes.some((c) => c._id === draft.classId) ||
-        !assignedSubjects.includes(draft.subject)
+        !assessment &&
+        (!classes.some((c) => c._id === draft.classId) || !assignedSubjects.includes(draft.subject))
       ) {
         setIssues(["Choose your assigned class and subject."]);
         return;
@@ -300,14 +307,14 @@ export function AssessmentForm({ assessment, onCancel, onSaved }: AssessmentForm
         );
         setDraft((current) => ({ ...current, questions }));
         setStage("Saving assessment…");
-        const paper = await creation.mutateAsync(
-          assessmentCreationPayload({ ...draft, questions }),
-        );
-        setCreatedId(paper.id);
-        queryClient.setQueryData(
-          ["assessment", auth?.user.schoolId, auth?.user.id, paper.id],
-          paper,
-        );
+        const payload = assessmentCreationPayload({ ...draft, questions });
+        const paper = assessment
+          ? (await updating.mutateAsync(payload), assessment)
+          : await creation.mutateAsync(payload);
+        if (!assessment) setCreatedId(paper.id);
+        await queryClient.invalidateQueries({
+          queryKey: ["assessment", auth?.user.schoolId, auth?.user.id, paper.id],
+        });
         await queryClient.invalidateQueries({
           queryKey: ["assessments", auth?.user.schoolId, auth?.user.id],
         });
@@ -334,7 +341,7 @@ export function AssessmentForm({ assessment, onCancel, onSaved }: AssessmentForm
                 : "Submission failed.";
             toast.error(`Draft saved. ${message} Retry submission from assessment details.`);
           }
-        } else toast.success("Draft assessment saved");
+        } else toast.success(assessment ? "Assessment changes saved" : "Draft assessment saved");
         onSaved?.(paper.id);
       } catch (error) {
         const message =
@@ -353,61 +360,6 @@ export function AssessmentForm({ assessment, onCancel, onSaved }: AssessmentForm
       }
       return;
     }
-    setBusy(mode);
-    const id = assessment.id;
-    const next: Assessment = {
-      id,
-      title: draft.title.trim(),
-      type: draft.type,
-      classId: draft.classId,
-      subject: draft.subject,
-      instructions: draft.instructions.trim(),
-      durationMinutes: draft.durationMinutes,
-      startAt:
-        draft.startAt && Number.isFinite(Date.parse(draft.startAt))
-          ? new Date(draft.startAt).toISOString()
-          : "",
-      endAt:
-        draft.endAt && Number.isFinite(Date.parse(draft.endAt))
-          ? new Date(draft.endAt).toISOString()
-          : "",
-      academicYear: draft.academicYear,
-      semester: draft.semester,
-      maxTabViolations: draft.maxTabViolations,
-      status: mode === "submit" ? "pending" : "draft",
-      resultMode: draft.resultMode,
-      resultsReleased: assessment?.resultsReleased ?? false,
-      shuffleQuestions: draft.shuffleQuestions,
-      questions: draft.questions,
-      submissions: assessment?.submissions ?? [],
-      updatedAt: new Date().toISOString(),
-      reviewNote: assessment?.reviewNote ?? "",
-    };
-    const ok = await mutate(
-      (d) => {
-        const schoolClass = d.classes.find((c) => c._id === next.classId);
-        if (!schoolClass || !ownsClass(d.teacher, schoolClass))
-          throw new Error("You can only set questions for your own assigned class.");
-        if (!subjects.includes(next.subject))
-          throw new Error("Choose one of your assigned subjects.");
-        return {
-          ...d,
-          assessments: assessment
-            ? d.assessments.map((a) => (a.id === id ? next : a))
-            : [next, ...d.assessments],
-        };
-      },
-      {
-        success:
-          mode === "submit"
-            ? "Assessment submitted for approval"
-            : assessment
-              ? "Assessment changes saved"
-              : "Draft assessment saved",
-      },
-    );
-    setBusy("");
-    if (ok) onSaved?.(id);
   }
 
   if (!hydrated) return <p role="status">Loading question builder…</p>;
@@ -877,7 +829,9 @@ export function AssessmentForm({ assessment, onCancel, onSaved }: AssessmentForm
                   <div className="mt-4">
                     <Label htmlFor="question-image">
                       Image URL{" "}
-                      {question.type === "image_identification" ? "(or attach below)" : "(optional)"}
+                      {question.type === "image_identification"
+                        ? "(or attach below)"
+                        : "(optional)"}
                     </Label>
                     <Input
                       id="question-image"

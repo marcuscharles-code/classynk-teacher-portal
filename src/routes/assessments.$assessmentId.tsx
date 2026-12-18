@@ -1,7 +1,15 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { getAssessmentById, submitAssessment, publishAssessment, closeAssessment, releaseAssessmentResults } from "../../api/assessments.api";
+import {
+  getAssessmentById,
+  submitAssessment,
+  publishAssessment,
+  closeAssessment,
+  releaseAssessmentResults,
+  deleteAssessment,
+  reviewSubmission,
+} from "../../api/assessments.api";
 import {
   ArrowLeft,
   CheckCircle2,
@@ -14,6 +22,7 @@ import {
   Send,
   Unlock,
   Users,
+  Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,6 +32,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogCancel,
+} from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -45,6 +63,8 @@ import { AssessmentForm } from "@/components/portal/assessment-form";
 import { fmtDateTime } from "@/lib/dates";
 import {
   answerIsCorrect,
+  canEditAssessment,
+  reviewScoreError,
   finalScore,
   studentCanSeeScore,
   totalMarks,
@@ -76,9 +96,10 @@ export const Route = createFileRoute("/assessments/$assessmentId")({
 
 function AssessmentDetailPage() {
   const { assessmentId } = Route.useParams();
-  const { auth, mutate } = usePortal();
+  const { auth } = usePortal();
   const { studentName } = useLookups();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const actions = {
     submit: { request: submitAssessment, message: "Assessment submitted for approval" },
     publish: { request: publishAssessment, message: "Assessment published to students" },
@@ -90,13 +111,22 @@ function AssessmentDetailPage() {
     onSuccess: async (_result, action) => {
       toast.success(actions[action].message);
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["assessment", auth?.user.schoolId, auth?.user.id, assessmentId] }),
-        queryClient.invalidateQueries({ queryKey: ["assessments", auth?.user.schoolId, auth?.user.id] }),
+        queryClient.invalidateQueries({
+          queryKey: ["assessment", auth?.user.schoolId, auth?.user.id, assessmentId],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["assessments", auth?.user.schoolId, auth?.user.id],
+        }),
       ]);
     },
     onError: (error) => {
-      const message = typeof error === "object" && error !== null && "message" in error && typeof error.message === "string"
-        ? error.message : "The assessment action failed. Please try again.";
+      const message =
+        typeof error === "object" &&
+        error !== null &&
+        "message" in error &&
+        typeof error.message === "string"
+          ? error.message
+          : "The assessment action failed. Please try again.";
       toast.error(message);
     },
     retry: false,
@@ -108,11 +138,50 @@ function AssessmentDetailPage() {
   });
   const assessment = assessmentQuery.data;
   const [editing, setEditing] = useState(false);
-  const [busy, setBusy] = useState("");
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [selectedStudent, setSelectedStudent] = useState("");
   const [reviewScore, setReviewScore] = useState(0);
   const [reviewError, setReviewError] = useState("");
   const selectedSubmission = assessment?.submissions.find((s) => s.studentId === selectedStudent);
+
+  const refreshAssessment = () =>
+    Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: ["assessment", auth?.user.schoolId, auth?.user.id, assessmentId],
+      }),
+      queryClient.invalidateQueries({
+        queryKey: ["assessments", auth?.user.schoolId, auth?.user.id],
+      }),
+    ]);
+  const deletion = useMutation({
+    mutationFn: () => deleteAssessment(assessmentId),
+    onSuccess: async () => {
+      toast.success("Assessment deleted");
+      await queryClient.invalidateQueries({
+        queryKey: ["assessments", auth?.user.schoolId, auth?.user.id],
+      });
+      await navigate({ to: "/assessments" });
+      queryClient.removeQueries({
+        queryKey: ["assessment", auth?.user.schoolId, auth?.user.id, assessmentId],
+      });
+    },
+    onError: (error) =>
+      toast.error(error.message || "Assessment could not be deleted. Please try again."),
+    retry: false,
+  });
+  const review = useMutation({
+    mutationFn: ({ studentId, score }: { studentId: string; score: number }) =>
+      reviewSubmission(assessmentId, studentId, score),
+    onSuccess: async () => {
+      await refreshAssessment();
+      toast.success("Submission review saved.");
+      setSelectedStudent("");
+    },
+    onError: (error) =>
+      setReviewError(error.message || "Submission review could not be saved. Please try again."),
+    retry: false,
+  });
+  const actionPending = transition.isPending || deletion.isPending || review.isPending;
 
   useEffect(() => {
     if (selectedSubmission) {
@@ -121,19 +190,37 @@ function AssessmentDetailPage() {
     }
   }, [selectedStudent]);
 
-  if (assessmentQuery.isPending) return (
-    <div role="status" className="flex items-center justify-center gap-2 py-16 text-muted-foreground">
-      <Loader2 className="size-4 animate-spin" /> Loading assessment…
-    </div>
-  );
-  if (assessmentQuery.isError) return (
-    <EmptyState
-      icon={FileQuestion}
-      title={(assessmentQuery.error as { status?: number }).status === 404 ? "Assessment not found" : "Assessment could not be loaded"}
-      description={(assessmentQuery.error as { message?: string }).message || "Please try again."}
-      action={<div className="flex gap-2"><Button variant="outline" onClick={() => void assessmentQuery.refetch()}>Try again</Button><Button asChild><Link to="/assessments">Back to assessments</Link></Button></div>}
-    />
-  );
+  if (assessmentQuery.isPending)
+    return (
+      <div
+        role="status"
+        className="flex items-center justify-center gap-2 py-16 text-muted-foreground"
+      >
+        <Loader2 className="size-4 animate-spin" /> Loading assessment…
+      </div>
+    );
+  if (assessmentQuery.isError)
+    return (
+      <EmptyState
+        icon={FileQuestion}
+        title={
+          (assessmentQuery.error as { status?: number }).status === 404
+            ? "Assessment not found"
+            : "Assessment could not be loaded"
+        }
+        description={(assessmentQuery.error as { message?: string }).message || "Please try again."}
+        action={
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={() => void assessmentQuery.refetch()}>
+              Try again
+            </Button>
+            <Button asChild>
+              <Link to="/assessments">Back to assessments</Link>
+            </Button>
+          </div>
+        }
+      />
+    );
   if (!assessment)
     return (
       <EmptyState
@@ -155,34 +242,13 @@ function AssessmentDetailPage() {
       )
     : 0;
   const needsReview = assessment.submissions.some((s) => !s.reviewed);
-  const editable = false; // Read-only until backend write endpoints are connected.
+  const editable = canEditAssessment(assessment.status);
 
-  async function saveReview() {
-    if (!Number.isFinite(reviewScore) || reviewScore < 0 || reviewScore > marks) {
-      setReviewError(`Enter a score between 0 and ${marks}.`);
-      return;
-    }
-    setBusy("review");
-    const ok = await mutate(
-      (d) => ({
-        ...d,
-        assessments: d.assessments.map((a) =>
-          a.id === assessmentId
-            ? {
-                ...a,
-                submissions: a.submissions.map((s) =>
-                  s.studentId === selectedStudent
-                    ? { ...s, manualScore: reviewScore, reviewed: true }
-                    : s,
-                ),
-              }
-            : a,
-        ),
-      }),
-      { success: "Submission review saved" },
-    );
-    setBusy("");
-    if (ok) setSelectedStudent("");
+  function saveReview() {
+    if (!selectedSubmission || actionPending) return;
+    const error = reviewScoreError(reviewScore, marks);
+    setReviewError(error);
+    if (!error) review.mutate({ studentId: selectedStudent, score: reviewScore });
   }
 
   return (
@@ -201,9 +267,23 @@ function AssessmentDetailPage() {
           <>
             <StatusBadge status={assessment.status} />
             {editable && (
-              <Button variant="outline" onClick={() => setEditing((v) => !v)}>
+              <Button
+                variant="outline"
+                disabled={actionPending}
+                onClick={() => setEditing((v) => !v)}
+              >
                 <Edit3 />
                 {editing ? "Close editor" : "Edit assessment"}
+              </Button>
+            )}
+            {editable && !editing && (
+              <Button
+                variant="destructive"
+                disabled={actionPending}
+                onClick={() => setDeleteOpen(true)}
+              >
+                <Trash2 />
+                Delete assessment
               </Button>
             )}
           </>
@@ -261,7 +341,8 @@ function AssessmentDetailPage() {
           )}
           <Panel title="Assessment workflow">
             <p className="mb-4 rounded-xl bg-muted p-3 text-sm text-muted-foreground">
-              Workflow actions update the saved assessment at your school. Editing and submission-review saving are not connected yet.
+              Changes and submission reviews are saved to your school. Only draft or pending
+              assessments can be edited or deleted.
             </p>
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
               <div className="text-sm text-muted-foreground">
@@ -278,40 +359,46 @@ function AssessmentDetailPage() {
               </div>
               <div className="flex flex-wrap gap-2">
                 {assessment.status === "draft" && (
-                  <Button
-                    disabled={transition.isPending}
-                    onClick={() => transition.mutate("submit")}
-                  >
-                    {transition.isPending && transition.variables === "submit" ? <Loader2 className="animate-spin" /> : <Send />}Submit for
-                    approval
+                  <Button disabled={actionPending} onClick={() => transition.mutate("submit")}>
+                    {transition.isPending && transition.variables === "submit" ? (
+                      <Loader2 className="animate-spin" />
+                    ) : (
+                      <Send />
+                    )}
+                    Submit for approval
                   </Button>
                 )}
                 {assessment.status === "approved" && (
-                  <Button
-                    disabled={transition.isPending}
-                    onClick={() => transition.mutate("publish")}
-                  >
-                    {transition.isPending && transition.variables === "publish" ? <Loader2 className="animate-spin" /> : <Unlock />}
+                  <Button disabled={actionPending} onClick={() => transition.mutate("publish")}>
+                    {transition.isPending && transition.variables === "publish" ? (
+                      <Loader2 className="animate-spin" />
+                    ) : (
+                      <Unlock />
+                    )}
                     Publish assessment
                   </Button>
                 )}
                 {assessment.status === "published" && (
                   <Button
                     variant="outline"
-                    disabled={transition.isPending}
+                    disabled={actionPending}
                     onClick={() => transition.mutate("close")}
                   >
-                    {transition.isPending && transition.variables === "close" && <Loader2 className="animate-spin" />}Close assessment
+                    {transition.isPending && transition.variables === "close" && (
+                      <Loader2 className="animate-spin" />
+                    )}
+                    Close assessment
                   </Button>
                 )}
                 {assessment.resultMode === "manual" &&
                   !assessment.resultsReleased &&
                   (assessment.status === "published" || assessment.status === "closed") && (
-                    <Button
-                      disabled={transition.isPending}
-                      onClick={() => transition.mutate("release")}
-                    >
-                      {transition.isPending && transition.variables === "release" ? <Loader2 className="animate-spin" /> : <Unlock />}
+                    <Button disabled={actionPending} onClick={() => transition.mutate("release")}>
+                      {transition.isPending && transition.variables === "release" ? (
+                        <Loader2 className="animate-spin" />
+                      ) : (
+                        <Unlock />
+                      )}
                       Release results
                     </Button>
                   )}
@@ -442,6 +529,7 @@ function AssessmentDetailPage() {
                           <Button
                             size="sm"
                             variant="outline"
+                            disabled={actionPending}
                             onClick={() => setSelectedStudent(submission.studentId)}
                           >
                             <Eye />
@@ -458,10 +546,37 @@ function AssessmentDetailPage() {
         </>
       )}
 
+      <AlertDialog
+        open={deleteOpen}
+        onOpenChange={(open) => {
+          if (!deletion.isPending) setDeleteOpen(open);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete assessment?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This permanently deletes {assessment.title}. This cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deletion.isPending}>Cancel</AlertDialogCancel>
+            <Button
+              variant="destructive"
+              disabled={actionPending || !editable}
+              onClick={() => {
+                if (editable && !actionPending) deletion.mutate();
+              }}
+            >
+              {deletion.isPending && <Loader2 className="animate-spin" />}Confirm deletion
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <Dialog
         open={!!selectedSubmission}
         onOpenChange={(open) => {
-          if (!open) setSelectedStudent("");
+          if (!open && !review.isPending) setSelectedStudent("");
         }}
       >
         <DialogContent className="max-h-[88vh] max-w-3xl overflow-y-auto">
@@ -512,6 +627,7 @@ function AssessmentDetailPage() {
                   min={0}
                   max={marks}
                   value={reviewScore}
+                  disabled={review.isPending}
                   onChange={(e) => setReviewScore(Number(e.target.value))}
                   className="mt-2 bg-card"
                 />
@@ -522,11 +638,15 @@ function AssessmentDetailPage() {
                 </p>
               </div>
               <div className="flex justify-end gap-2">
-                <Button variant="outline" onClick={() => setSelectedStudent("")}>
+                <Button
+                  variant="outline"
+                  disabled={review.isPending}
+                  onClick={() => setSelectedStudent("")}
+                >
                   Cancel
                 </Button>
-                <Button onClick={saveReview} disabled>
-                  {busy === "review" && <Loader2 className="animate-spin" />}Save review
+                <Button onClick={saveReview} disabled={actionPending}>
+                  {review.isPending && <Loader2 className="animate-spin" />}Save review
                 </Button>
               </div>
             </>
