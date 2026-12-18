@@ -1,5 +1,11 @@
 # Teacher portal roadmap
 
+## Current request: Cloudinary images and assessment creation
+- [x] Attach question images and upload them to Cloudinary before sending the paper.
+- [x] Send the six-type creation payload to the existing API, then submit by ID when requested.
+- [x] Verified upload failure, retry without re-upload, payload shape, loading, draft navigation, submit failures, and tablet/mobile layouts with mocked network responses; all 51 tests passed. Live Cloudinary uploads and backend creation remain unverified.
+
+
 ## Current request: assessment lifecycle actions only
 - [x] Add submit, publish, close and release-results POST calls with empty JSON bodies.
 - [x] Connect detail-page controls to the API, preserve backend validation, and refresh list/detail caches.

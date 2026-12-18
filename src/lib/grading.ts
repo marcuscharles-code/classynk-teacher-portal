@@ -30,7 +30,7 @@ export function finalScore(sub: AssessmentSubmission): number { return sub.manua
 export function needsManualMarking(a: Assessment): boolean { return a.questions.some((q) => q.type === "theory"); }
 
 export interface AssessmentIssue { field: string; message: string; }
-export function validateAssessment(a: Pick<Assessment, "title" | "classId" | "subject" | "durationMinutes" | "startAt" | "endAt" | "questions"> & Partial<Pick<Assessment, "academicYear" | "semester" | "maxTabViolations">>, mode: "draft" | "submit" = "submit"): AssessmentIssue[] {
+export function validateAssessment(a: Pick<Assessment, "title" | "classId" | "subject" | "durationMinutes" | "startAt" | "endAt" | "questions"> & Partial<Pick<Assessment, "academicYear" | "semester" | "maxTabViolations">>, mode: "draft" | "submit" = "submit", attachedImageIds: ReadonlySet<string> = new Set()): AssessmentIssue[] {
   const issues: AssessmentIssue[] = [];
   if (a.title.trim().length < 3) issues.push({ field: "title", message: "Title must be at least 3 characters." });
   if (!a.classId) issues.push({ field: "classId", message: "Choose a class." });
@@ -45,7 +45,7 @@ export function validateAssessment(a: Pick<Assessment, "title" | "classId" | "su
   else if ((Date.parse(a.endAt) - Date.parse(a.startAt)) / 60000 < a.durationMinutes) issues.push({ field: "schedule", message: "The assessment window must allow the full duration." });
   if (a.questions.length === 0) issues.push({ field: "questions", message: "Add at least one question." });
   a.questions.forEach((q, i) => {
-    questionIssues(q).forEach((message) => issues.push({ field: `q-${q.id}`, message: `Question ${i + 1} ${message}.` }));
+    questionIssues(q, attachedImageIds.has(q.id)).forEach((message) => issues.push({ field: `q-${q.id}`, message: `Question ${i + 1} ${message}.` }));
   });
   return issues;
 }

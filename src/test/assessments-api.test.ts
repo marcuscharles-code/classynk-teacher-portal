@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import axiosClient from "../../api/axiosInstance";
-import { getAssessmentById, getAssessments, submitAssessment, publishAssessment, closeAssessment, releaseAssessmentResults } from "../../api/assessments.api";
+import { createAssessment, getAssessmentById, getAssessments, submitAssessment, publishAssessment, closeAssessment, releaseAssessmentResults } from "../../api/assessments.api";
+import { assessmentCreationPayload } from "@/lib/assessment-upload";
 
 vi.mock("../../api/axiosInstance", () => ({ default: { get: vi.fn(), post: vi.fn() } }));
 
@@ -22,6 +23,14 @@ describe("Assessment API reads", () => {
     vi.mocked(axiosClient.get).mockResolvedValue({ data: { success: true, data: paper } });
     expect(await getAssessmentById("paper-1")).toEqual(paper);
     expect(axiosClient.get).toHaveBeenCalledWith("/cbt/assessments/paper-1");
+  });
+
+  it("creates a draft with the paper payload at the CBT endpoint", async () => {
+    const payload = assessmentCreationPayload({ title: "Mathematics", type: "ca", classId: "class-1", subject: "Mathematics", instructions: "", durationMinutes: 30, startAt: "", endAt: "", academicYear: "2026/2027", semester: 1, maxTabViolations: 3, resultMode: "manual", shuffleQuestions: true, questions: [] });
+    const paper = { id: "created-paper", status: "draft" };
+    vi.mocked(axiosClient.post).mockResolvedValue({ data: { success: true, data: paper } });
+    expect(await createAssessment(payload)).toEqual(paper);
+    expect(axiosClient.post).toHaveBeenCalledExactlyOnceWith("/cbt/assessments", payload);
   });
 
   it("keeps backend failures visible to the page", async () => {

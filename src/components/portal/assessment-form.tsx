@@ -1,4 +1,12 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { createAssessment, submitAssessment } from "../../../api/assessments.api";
+import {
+  assessmentCreationPayload,
+  uploadAttachedImages,
+  validateQuestionImage,
+} from "@/lib/assessment-upload";
 import {
   ArrowDown,
   ArrowUp,
@@ -71,6 +79,25 @@ const TYPE_LABEL: Record<QuestionType, string> = {
   theory: "Theory / essay (legacy)",
 };
 
+function AttachedImage({ file }: { file: File }) {
+  const [url, setUrl] = useState("");
+  useEffect(() => {
+    const preview = URL.createObjectURL(file);
+    setUrl(preview);
+    return () => URL.revokeObjectURL(preview);
+  }, [file]);
+  return url ? (
+    <img
+      src={url}
+      alt="Attached question illustration"
+      width={640}
+      height={360}
+      loading="lazy"
+      className="mt-3 aspect-video w-full max-w-lg rounded-lg border object-contain"
+    />
+  ) : null;
+}
+
 function QuestionImage({ url }: { url: string | undefined }) {
   const [failedUrl, setFailedUrl] = useState("");
   if (!url || !/^https:\/\/[^\s]+$/i.test(url)) return null;
@@ -93,10 +120,24 @@ function QuestionImage({ url }: { url: string | undefined }) {
 }
 
 export function AssessmentForm({ assessment, onCancel, onSaved }: AssessmentFormProps) {
-  const { data, mutate, hydrated } = usePortal();
-  const initialClass = assessment?.classId ?? data.classes[0]?._id ?? "";
-  const initialSubject =
-    assessment?.subject ?? data.assignments.find((a) => a.classId === initialClass)?.subject ?? "";
+  const { data, mutate, hydrated, auth } = usePortal();
+  const queryClient = useQueryClient();
+  const profile =
+    typeof auth?.profile === "object" && auth.profile !== null
+      ? (auth.profile as { currentClassId?: unknown; subjects?: unknown })
+      : null;
+  const classes = assessment
+    ? data.classes
+    : typeof profile?.currentClassId === "string" && profile.currentClassId
+      ? [{ _id: profile.currentClassId, displayName: "Assigned class" }]
+      : [];
+  const assignedSubjects = assessment
+    ? data.teacher.subjects
+    : Array.isArray(profile?.subjects)
+      ? profile.subjects.filter((s): s is string => typeof s === "string")
+      : [];
+  const initialClass = assessment?.classId ?? classes[0]?._id ?? "";
+  const initialSubject = assessment?.subject ?? assignedSubjects[0] ?? "";
   const [draft, setDraft] = useState<Draft>(() =>
     assessment
       ? {
@@ -140,13 +181,30 @@ export function AssessmentForm({ assessment, onCancel, onSaved }: AssessmentForm
   const [batchError, setBatchError] = useState("");
   const [issues, setIssues] = useState<string[]>([]);
   const [busy, setBusy] = useState<"draft" | "submit" | "">("");
+  const savingLock = useRef(false);
+  const [imageFiles, setImageFiles] = useState<Record<string, File>>({});
+  const imageCache = useRef(new Map<File, string>());
+  const [stage, setStage] = useState("");
+  const [createdId, setCreatedId] = useState("");
+  const creation = useMutation({ mutationFn: createAssessment, retry: false });
+  function clearAttachment(id: string) {
+    setImageFiles((current) => {
+      const next = { ...current };
+      delete next[id];
+      return next;
+    });
+  }
   const subjects = [
     ...new Set([
-      ...data.assignments.filter((a) => a.classId === draft.classId).map((a) => a.subject),
-      ...data.teacher.subjects,
+      ...(assessment
+        ? data.assignments.filter((a) => a.classId === draft.classId).map((a) => a.subject)
+        : []),
+      ...assignedSubjects,
     ]),
   ];
-  const readyCount = draft.questions.filter((q) => questionIssues(q).length === 0).length;
+  const readyCount = draft.questions.filter(
+    (q) => questionIssues(q, !!imageFiles[q.id]).length === 0,
+  ).length;
   const marks = totalMarks(draft.questions);
 
   function update<K extends keyof Draft>(key: K, value: Draft[K]) {
@@ -199,6 +257,7 @@ export function AssessmentForm({ assessment, onCancel, onSaved }: AssessmentForm
   }
 
   async function save(mode: "draft" | "submit") {
+    if (savingLock.current || createdId) return;
     const validation = validateAssessment(
       {
         title: draft.title,
@@ -213,6 +272,7 @@ export function AssessmentForm({ assessment, onCancel, onSaved }: AssessmentForm
         maxTabViolations: draft.maxTabViolations,
       },
       mode,
+      new Set(Object.keys(imageFiles)),
     );
     setIssues(validation.map((issue) => issue.message));
     if (validation.length > 0) {
@@ -221,8 +281,80 @@ export function AssessmentForm({ assessment, onCancel, onSaved }: AssessmentForm
         ?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
+    if (!assessment) {
+      if (
+        !classes.some((c) => c._id === draft.classId) ||
+        !assignedSubjects.includes(draft.subject)
+      ) {
+        setIssues(["Choose your assigned class and subject."]);
+        return;
+      }
+      savingLock.current = true;
+      setBusy(mode);
+      try {
+        const questions = await uploadAttachedImages(
+          draft.questions,
+          imageFiles,
+          imageCache.current,
+          (done, total) => setStage(`Uploading images (${done}/${total})…`),
+        );
+        setDraft((current) => ({ ...current, questions }));
+        setStage("Saving assessment…");
+        const paper = await creation.mutateAsync(
+          assessmentCreationPayload({ ...draft, questions }),
+        );
+        setCreatedId(paper.id);
+        queryClient.setQueryData(
+          ["assessment", auth?.user.schoolId, auth?.user.id, paper.id],
+          paper,
+        );
+        await queryClient.invalidateQueries({
+          queryKey: ["assessments", auth?.user.schoolId, auth?.user.id],
+        });
+        if (mode === "submit") {
+          setStage("Submitting for approval…");
+          try {
+            await submitAssessment(paper.id);
+            await Promise.all([
+              queryClient.invalidateQueries({
+                queryKey: ["assessment", auth?.user.schoolId, auth?.user.id, paper.id],
+              }),
+              queryClient.invalidateQueries({
+                queryKey: ["assessments", auth?.user.schoolId, auth?.user.id],
+              }),
+            ]);
+            toast.success("Assessment submitted for approval");
+          } catch (error) {
+            const message =
+              typeof error === "object" &&
+              error !== null &&
+              "message" in error &&
+              typeof error.message === "string"
+                ? error.message
+                : "Submission failed.";
+            toast.error(`Draft saved. ${message} Retry submission from assessment details.`);
+          }
+        } else toast.success("Draft assessment saved");
+        onSaved?.(paper.id);
+      } catch (error) {
+        const message =
+          typeof error === "object" &&
+          error !== null &&
+          "message" in error &&
+          typeof error.message === "string"
+            ? error.message
+            : "The image upload or assessment save failed. Please try again.";
+        setIssues([message]);
+        toast.error(message);
+      } finally {
+        savingLock.current = false;
+        setBusy("");
+        setStage("");
+      }
+      return;
+    }
     setBusy(mode);
-    const id = assessment?.id ?? newId("as");
+    const id = assessment.id;
     const next: Assessment = {
       id,
       title: draft.title.trim(),
@@ -279,7 +411,7 @@ export function AssessmentForm({ assessment, onCancel, onSaved }: AssessmentForm
   }
 
   if (!hydrated) return <p role="status">Loading question builder…</p>;
-  if (!data.classes.length)
+  if (!classes.length)
     return (
       <Panel title="No class assigned">
         <p className="text-sm text-muted-foreground">
@@ -289,7 +421,7 @@ export function AssessmentForm({ assessment, onCancel, onSaved }: AssessmentForm
     );
 
   return (
-    <div className="space-y-6">
+    <fieldset disabled={!!busy || !!createdId} className="min-w-0 space-y-6">
       {issues.length > 0 && (
         <div
           id="assessment-errors"
@@ -340,7 +472,7 @@ export function AssessmentForm({ assessment, onCancel, onSaved }: AssessmentForm
                 setDraft((d) => ({
                   ...d,
                   classId,
-                  subject: data.assignments.find((a) => a.classId === classId)?.subject ?? "",
+                  subject: assignedSubjects[0] ?? "",
                 }))
               }
             >
@@ -348,7 +480,7 @@ export function AssessmentForm({ assessment, onCancel, onSaved }: AssessmentForm
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {data.classes.map((c) => (
+                {classes.map((c) => (
                   <SelectItem key={c._id} value={c._id}>
                     {c.displayName}
                   </SelectItem>
@@ -537,7 +669,7 @@ export function AssessmentForm({ assessment, onCancel, onSaved }: AssessmentForm
                   aria-label={`Go to question ${i + 1}`}
                   aria-current={active === i ? "step" : undefined}
                   onClick={() => setActive(i)}
-                  className={`h-9 rounded-lg border text-sm font-semibold ${active === i ? "border-primary bg-primary text-primary-foreground ring-2 ring-highlight" : questionIssues(q).length === 0 ? "border-success/30 bg-success/10 text-success" : "bg-card text-muted-foreground"}`}
+                  className={`h-9 rounded-lg border text-sm font-semibold ${active === i ? "border-primary bg-primary text-primary-foreground ring-2 ring-highlight" : questionIssues(q, !!imageFiles[q.id]).length === 0 ? "border-success/30 bg-success/10 text-success" : "bg-card text-muted-foreground"}`}
                 >
                   {i + 1}
                 </button>
@@ -598,6 +730,9 @@ export function AssessmentForm({ assessment, onCancel, onSaved }: AssessmentForm
                             copy,
                             ...draft.questions.slice(at + 1),
                           ]);
+                          const attached = imageFiles[question.id];
+                          if (attached)
+                            setImageFiles((current) => ({ ...current, [copy.id]: attached }));
                           setActive(at + 1);
                         }}
                       >
@@ -614,6 +749,7 @@ export function AssessmentForm({ assessment, onCancel, onSaved }: AssessmentForm
                             "questions",
                             draft.questions.filter((q) => q.id !== question.id),
                           );
+                          clearAttachment(question.id);
                           setActive(Math.max(0, active - 1));
                         }}
                       >
@@ -741,17 +877,62 @@ export function AssessmentForm({ assessment, onCancel, onSaved }: AssessmentForm
                   <div className="mt-4">
                     <Label htmlFor="question-image">
                       Image URL{" "}
-                      {question.type === "image_identification" ? "(required)" : "(optional)"}
+                      {question.type === "image_identification" ? "(or attach below)" : "(optional)"}
                     </Label>
                     <Input
                       id="question-image"
                       type="url"
                       value={question.imageUrl ?? ""}
                       placeholder="https://…"
-                      onChange={(e) => updateQuestion(question.id, { imageUrl: e.target.value })}
+                      onChange={(e) => {
+                        clearAttachment(question.id);
+                        updateQuestion(question.id, { imageUrl: e.target.value });
+                      }}
                       className="mt-1.5"
                     />
-                    <QuestionImage url={question.imageUrl} />
+                    <Label htmlFor={`attach-${question.id}`} className="mt-3 block">
+                      Attach image
+                    </Label>
+                    <Input
+                      id={`attach-${question.id}`}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/gif"
+                      className="mt-1.5"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        const issue = validateQuestionImage(file);
+                        if (issue) {
+                          setIssues([issue]);
+                          e.target.value = "";
+                          return;
+                        }
+                        setImageFiles((current) => ({ ...current, [question.id]: file }));
+                        setIssues([]);
+                      }}
+                    />
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      JPEG, PNG, WebP or GIF · Up to 10 MB. Attached images upload to Cloudinary
+                      when you save or submit; their public URLs are sent with the paper.
+                    </p>
+                    {imageFiles[question.id] ? (
+                      <>
+                        <p className="mt-2 break-all text-sm">
+                          Attached: {imageFiles[question.id]?.name}
+                        </p>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => clearAttachment(question.id)}
+                        >
+                          Remove attached image
+                        </Button>
+                        <AttachedImage file={imageFiles[question.id]!} />
+                      </>
+                    ) : (
+                      <QuestionImage url={question.imageUrl} />
+                    )}
                   </div>
                   {question.type === "image_identification" && (
                     <div className="mt-4">
@@ -874,8 +1055,14 @@ export function AssessmentForm({ assessment, onCancel, onSaved }: AssessmentForm
       </Dialog>
       <div className="sticky bottom-3 z-10 flex flex-col gap-3 rounded-2xl border bg-card p-4 shadow-card sm:flex-row sm:items-center sm:justify-between">
         <p className="text-xs text-muted-foreground">
-          {draft.questions.length} questions · {marks} marks ·{" "}
-          {draft.resultMode === "auto" ? "Automatic results" : "Manual release"}
+          {busy ? (
+            <span role="status">{stage || "Preparing assessment…"}</span>
+          ) : (
+            <>
+              {draft.questions.length} questions · {marks} marks ·{" "}
+              {draft.resultMode === "auto" ? "Automatic results" : "Manual release"}
+            </>
+          )}
         </p>
         <div className="flex flex-wrap justify-end gap-2">
           {onCancel && (
@@ -908,7 +1095,11 @@ export function AssessmentForm({ assessment, onCancel, onSaved }: AssessmentForm
                       (i === 0 || draft.questions[i - 1]?.sectionTitle !== q.sectionTitle) && (
                         <h3 className="mb-3 border-b pb-2 font-semibold">{q.sectionTitle}</h3>
                       )}
-                    <QuestionImage url={q.imageUrl} />
+                    {imageFiles[q.id] ? (
+                      <AttachedImage file={imageFiles[q.id]!} />
+                    ) : (
+                      <QuestionImage url={q.imageUrl} />
+                    )}
                     <p className="font-medium">
                       {i + 1}. {q.text || "Question text not added"}{" "}
                       <span className="text-xs text-muted-foreground">({q.marks} marks)</span>
@@ -941,6 +1132,6 @@ export function AssessmentForm({ assessment, onCancel, onSaved }: AssessmentForm
           </Button>
         </div>
       </div>
-    </div>
+    </fieldset>
   );
 }

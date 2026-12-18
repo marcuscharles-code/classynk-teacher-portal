@@ -1,5 +1,5 @@
 import axiosClient from "../api/axiosInstance";
-import type { Assessment } from "../src/lib/types";
+import type { Assessment, Question } from "../src/lib/types";
 
 const assessmentsRoute = "/cbt/assessments";
 
@@ -13,24 +13,62 @@ export interface ApiAssessment extends Assessment {
   enrolledCount: number;
 }
 
+export type CreateAssessmentPayload = Pick<
+  Assessment,
+  | "title"
+  | "type"
+  | "classId"
+  | "subject"
+  | "instructions"
+  | "durationMinutes"
+  | "startAt"
+  | "endAt"
+  | "resultMode"
+  | "shuffleQuestions"
+> & {
+  academicYear: string;
+  semester: 1 | 2;
+  maxTabViolations: number;
+  questions: (Pick<Question, "type" | "text" | "marks"> &
+    Partial<
+      Pick<
+        Question,
+        | "sectionTitle"
+        | "options"
+        | "correctIndex"
+        | "acceptedAnswers"
+        | "imageUrl"
+        | "identificationAnswer"
+        | "answerText"
+      >
+    >)[];
+};
+
+export const createAssessment = async (
+  payload: CreateAssessmentPayload,
+): Promise<ApiAssessment> => {
+  const response = await axiosClient.post(assessmentsRoute, payload);
+  const paper = response.data.data as ApiAssessment | undefined;
+  if (!paper?.id)
+    throw new Error(
+      "The server did not return the created assessment ID. Check the assessments list before retrying.",
+    );
+  return paper;
+};
+
 export const getAssessments = async (): Promise<ApiAssessment[]> => {
   const response = await axiosClient.get(assessmentsRoute);
   return response.data.data ?? [];
 };
 
 export const getAssessmentById = async (assessmentId: string): Promise<ApiAssessment> => {
-  const response = await axiosClient.get(
-    `${assessmentsRoute}/${encodeURIComponent(assessmentId)}`,
-  );
+  const response = await axiosClient.get(`${assessmentsRoute}/${encodeURIComponent(assessmentId)}`);
   return response.data.data;
 };
 
 /** Lifecycle actions refer to the saved paper by ID; never resend its questions. */
 const transitionAssessment = async (assessmentId: string, action: string): Promise<void> => {
-  await axiosClient.post(
-    `${assessmentsRoute}/${encodeURIComponent(assessmentId)}/${action}`,
-    {},
-  );
+  await axiosClient.post(`${assessmentsRoute}/${encodeURIComponent(assessmentId)}/${action}`, {});
 };
 
 export const submitAssessment = (assessmentId: string) =>

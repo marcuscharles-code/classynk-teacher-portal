@@ -31,7 +31,7 @@ use the editor.
 
 ## Teacher demo data
 - Keep teacher/class/student records backend-shaped with string IDs and ISO dates; room, level and teacher notes are explicitly demo-only presentation fields.
-- Keep teaching records and other portal mutations in the browser mock store; school branding, authentication, assessment list/details and assessment lifecycle actions use the existing API client so the bearer token applies, never a new backend.
+- Keep teaching records and other portal mutations in the browser mock store; school branding, authentication, assessment creation, list/details and assessment lifecycle actions use the existing API client so the bearer token applies, never a new backend.
 - Use class-access.ts for the teacher-visible projection and active roster, and recheck ownership inside attendance writes; direct page URLs must not expose other classes.
 - Treat attendanceRecords as the canonical registers and derive the UI attendance map from them; only present/absent and same-UTC-day writes match the reference backend.
 - Version the mock storage key when the persisted model changes, preventing incompatible old demo records from loading.
@@ -41,7 +41,7 @@ use the editor.
 - Keep question creation, movement and completeness checks in question-builder.ts, shared by the editor and submission validation so large papers follow one set of rules.
 - Use answerIsCorrect for all automatic scoring and review indicators to handle accepted answer variations consistently.
 - Keep unfinished mock papers as drafts and validate their questions/scheduling locally; backend assessment transitions send only the ID and empty JSON, leaving validation to the existing API.
-- Store CBT paper settings and image URLs in the browser mock records; no student exam runtime or external service is implied.
+- Create CBT papers through the existing API; upload attached images to Cloudinary using the unsigned preset before serializing imageUrl, keeping Files in component memory and private credentials out of browser code. This avoids sending temporary image references or duplicating the backend.
 
 ## Portal layout
 - Keep the desktop sidebar spacer non-shrinking and SidebarInset min-w-0 with flex-1 rather than w-full, so content fits beside the open sidebar without page-wide horizontal scrolling.

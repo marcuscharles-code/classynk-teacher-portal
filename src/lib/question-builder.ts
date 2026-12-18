@@ -16,7 +16,7 @@ export function moveQuestion(questions: Question[], index: number, direction: -1
   return next;
 }
 
-export function questionIssues(q: Question): string[] {
+export function questionIssues(q: Question, hasAttachedImage = false): string[] {
   const issues: string[] = [];
   if (!q.text.trim()) issues.push("has no text");
   if (!Number.isFinite(q.marks) || q.marks <= 0) issues.push("needs marks greater than 0");
@@ -29,9 +29,9 @@ export function questionIssues(q: Question): string[] {
   if (q.type === "fill_in_the_gap" && !q.acceptedAnswers?.some((answer) => answer.trim())) issues.push("needs at least one accepted answer");
   if (q.type === "short" && !q.answerText.trim()) issues.push("needs a correct answer");
   if (q.type === "image_identification") {
-    if (!q.imageUrl?.trim()) issues.push("needs an image URL");
+    if (!hasAttachedImage && !q.imageUrl?.trim()) issues.push("needs an image URL");
     if (!q.identificationAnswer?.trim()) issues.push("needs an identification answer");
   }
-  if (q.imageUrl && !/^https:\/\/[^\s]+$/i.test(q.imageUrl)) issues.push("needs a valid HTTPS image URL");
+  if (!hasAttachedImage && q.imageUrl && !/^https:\/\/[^\s]+$/i.test(q.imageUrl)) issues.push("needs a valid HTTPS image URL");
   return issues;
 }
