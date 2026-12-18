@@ -609,10 +609,6 @@ function AssessmentDetailPage() {
                     </dd>
                   </div>
                   <div>
-                    <dt>Student ID</dt>
-                    <dd className="break-all">{selectedSubmission.studentId}</dd>
-                  </div>
-                  <div>
                     <dt>Submitted at</dt>
                     <dd>
                       {selectedSubmission.submittedAt

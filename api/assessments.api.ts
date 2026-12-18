@@ -3,7 +3,6 @@ import type { Assessment, Question } from "../src/lib/types";
 
 const assessmentsRoute = "/cbt/assessments";
 
-/** Assessment as returned by the CBT backend, including its summary fields. */
 export interface ApiAssessment extends Assessment {
   className: string;
   createdAt: string;
@@ -80,7 +79,6 @@ export const closeAssessment = (assessmentId: string) =>
 export const releaseAssessmentResults = (assessmentId: string) =>
   transitionAssessment(assessmentId, "release-results");
 
-/** Existing backend endpoints; permissions and writes remain on the school API. */
 export const updateAssessment = async (
   assessmentId: string,
   payload: CreateAssessmentPayload,
