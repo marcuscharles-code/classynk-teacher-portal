@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { getAssessmentById } from "../../api/assessments.api";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { getAssessmentById, submitAssessment, publishAssessment, closeAssessment, releaseAssessmentResults } from "../../api/assessments.api";
 import {
   ArrowLeft,
   CheckCircle2,
@@ -46,13 +46,10 @@ import { fmtDateTime } from "@/lib/dates";
 import {
   answerIsCorrect,
   finalScore,
-  needsManualMarking,
   studentCanSeeScore,
   totalMarks,
-  validateAssessment,
 } from "@/lib/grading";
 import { useLookups, usePortal } from "@/lib/portal-store";
-import type { AssessmentStatus } from "@/lib/types";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/assessments/$assessmentId")({
@@ -81,6 +78,29 @@ function AssessmentDetailPage() {
   const { assessmentId } = Route.useParams();
   const { auth, mutate } = usePortal();
   const { studentName } = useLookups();
+  const queryClient = useQueryClient();
+  const actions = {
+    submit: { request: submitAssessment, message: "Assessment submitted for approval" },
+    publish: { request: publishAssessment, message: "Assessment published to students" },
+    close: { request: closeAssessment, message: "Assessment closed" },
+    release: { request: releaseAssessmentResults, message: "Results released to students" },
+  };
+  const transition = useMutation({
+    mutationFn: (action: keyof typeof actions) => actions[action].request(assessmentId),
+    onSuccess: async (_result, action) => {
+      toast.success(actions[action].message);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["assessment", auth?.user.schoolId, auth?.user.id, assessmentId] }),
+        queryClient.invalidateQueries({ queryKey: ["assessments", auth?.user.schoolId, auth?.user.id] }),
+      ]);
+    },
+    onError: (error) => {
+      const message = typeof error === "object" && error !== null && "message" in error && typeof error.message === "string"
+        ? error.message : "The assessment action failed. Please try again.";
+      toast.error(message);
+    },
+    retry: false,
+  });
   const assessmentQuery = useQuery({
     queryKey: ["assessment", auth?.user.schoolId, auth?.user.id, assessmentId],
     queryFn: () => getAssessmentById(assessmentId),
@@ -136,47 +156,6 @@ function AssessmentDetailPage() {
     : 0;
   const needsReview = assessment.submissions.some((s) => !s.reviewed);
   const editable = false; // Read-only until backend write endpoints are connected.
-
-  async function changeStatus(status: AssessmentStatus, message: string) {
-    if (status === "pending") {
-      const issues = validateAssessment(assessment!);
-      if (issues.length) {
-        toast.error(`${issues[0]?.message} Open the editor to complete the paper.`);
-        return;
-      }
-    }
-    setBusy(status);
-    await mutate(
-      (d) => ({
-        ...d,
-        assessments: d.assessments.map((a) =>
-          a.id === assessmentId ? { ...a, status, updatedAt: new Date().toISOString() } : a,
-        ),
-      }),
-      { success: message },
-    );
-    setBusy("");
-  }
-
-  async function releaseResults() {
-    if (needsReview && needsManualMarking(assessment!)) {
-      toast.error("Review every theory submission before releasing results.");
-      return;
-    }
-    setBusy("release");
-    await mutate(
-      (d) => ({
-        ...d,
-        assessments: d.assessments.map((a) =>
-          a.id === assessmentId
-            ? { ...a, resultsReleased: true, updatedAt: new Date().toISOString() }
-            : a,
-        ),
-      }),
-      { success: "Results released to students" },
-    );
-    setBusy("");
-  }
 
   async function saveReview() {
     if (!Number.isFinite(reviewScore) || reviewScore < 0 || reviewScore > marks) {
@@ -282,14 +261,14 @@ function AssessmentDetailPage() {
           )}
           <Panel title="Assessment workflow">
             <p className="mb-4 rounded-xl bg-muted p-3 text-sm text-muted-foreground">
-              This assessment is loaded from your school. Editing, submission and result-release actions are not connected to the backend yet.
+              Workflow actions update the saved assessment at your school. Editing and submission-review saving are not connected yet.
             </p>
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
               <div className="text-sm text-muted-foreground">
                 {assessment.status === "draft" &&
                   "Save your questions, then submit the assessment to the Academic Office."}
                 {assessment.status === "pending" &&
-                  "The Academic Office is reviewing this assessment. You can still correct the paper and resubmit it."}
+                  "The Academic Office is reviewing this assessment."}
                 {assessment.status === "approved" &&
                   "Approved by the Academic Office. Publish it when you are ready for students to see it."}
                 {assessment.status === "published" &&
@@ -300,43 +279,39 @@ function AssessmentDetailPage() {
               <div className="flex flex-wrap gap-2">
                 {assessment.status === "draft" && (
                   <Button
-                    disabled
-                    onClick={() =>
-                      void changeStatus("pending", "Assessment submitted for approval")
-                    }
+                    disabled={transition.isPending}
+                    onClick={() => transition.mutate("submit")}
                   >
-                    {busy === "pending" ? <Loader2 className="animate-spin" /> : <Send />}Submit for
+                    {transition.isPending && transition.variables === "submit" ? <Loader2 className="animate-spin" /> : <Send />}Submit for
                     approval
                   </Button>
                 )}
                 {assessment.status === "approved" && (
                   <Button
-                    disabled
-                    onClick={() =>
-                      void changeStatus("published", "Assessment published to students")
-                    }
+                    disabled={transition.isPending}
+                    onClick={() => transition.mutate("publish")}
                   >
-                    {busy === "published" ? <Loader2 className="animate-spin" /> : <Unlock />}
+                    {transition.isPending && transition.variables === "publish" ? <Loader2 className="animate-spin" /> : <Unlock />}
                     Publish assessment
                   </Button>
                 )}
                 {assessment.status === "published" && (
                   <Button
                     variant="outline"
-                    disabled
-                    onClick={() => void changeStatus("closed", "Assessment closed")}
+                    disabled={transition.isPending}
+                    onClick={() => transition.mutate("close")}
                   >
-                    Close assessment
+                    {transition.isPending && transition.variables === "close" && <Loader2 className="animate-spin" />}Close assessment
                   </Button>
                 )}
                 {assessment.resultMode === "manual" &&
                   !assessment.resultsReleased &&
                   (assessment.status === "published" || assessment.status === "closed") && (
                     <Button
-                      disabled
-                      onClick={() => void releaseResults()}
+                      disabled={transition.isPending}
+                      onClick={() => transition.mutate("release")}
                     >
-                      {busy === "release" ? <Loader2 className="animate-spin" /> : <Unlock />}
+                      {transition.isPending && transition.variables === "release" ? <Loader2 className="animate-spin" /> : <Unlock />}
                       Release results
                     </Button>
                   )}

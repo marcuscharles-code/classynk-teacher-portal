@@ -1,5 +1,10 @@
 # Teacher portal roadmap
 
+## Current request: assessment lifecycle actions only
+- [x] Add submit, publish, close and release-results POST calls with empty JSON bodies.
+- [x] Connect detail-page controls to the API, preserve backend validation, and refresh list/detail caches.
+- [ ] Verify all four actions, loading, failed requests and refreshed backend state in tests and the browser.
+
 ## Current request: school-branded API login
 - [x] Load school branding from the school slug and display its name, logo and motto.
 - [x] Submit schoolId, email and password to the existing login API; validate the returned teacher session.

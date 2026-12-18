@@ -24,3 +24,20 @@ export const getAssessmentById = async (assessmentId: string): Promise<ApiAssess
   );
   return response.data.data;
 };
+
+/** Lifecycle actions refer to the saved paper by ID; never resend its questions. */
+const transitionAssessment = async (assessmentId: string, action: string): Promise<void> => {
+  await axiosClient.post(
+    `${assessmentsRoute}/${encodeURIComponent(assessmentId)}/${action}`,
+    {},
+  );
+};
+
+export const submitAssessment = (assessmentId: string) =>
+  transitionAssessment(assessmentId, "submit");
+export const publishAssessment = (assessmentId: string) =>
+  transitionAssessment(assessmentId, "publish");
+export const closeAssessment = (assessmentId: string) =>
+  transitionAssessment(assessmentId, "close");
+export const releaseAssessmentResults = (assessmentId: string) =>
+  transitionAssessment(assessmentId, "release-results");

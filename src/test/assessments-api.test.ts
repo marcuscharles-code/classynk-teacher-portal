@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import axiosClient from "../../api/axiosInstance";
-import { getAssessmentById, getAssessments } from "../../api/assessments.api";
+import { getAssessmentById, getAssessments, submitAssessment, publishAssessment, closeAssessment, releaseAssessmentResults } from "../../api/assessments.api";
 
-vi.mock("../../api/axiosInstance", () => ({ default: { get: vi.fn() } }));
+vi.mock("../../api/axiosInstance", () => ({ default: { get: vi.fn(), post: vi.fn() } }));
 
 describe("Assessment API reads", () => {
   beforeEach(() => {
     vi.mocked(axiosClient.get).mockReset();
+    vi.mocked(axiosClient.post).mockReset();
   });
 
   it("reads the list from the CBT endpoint and unwraps data", async () => {
@@ -31,5 +32,22 @@ describe("Assessment API reads", () => {
       (error: unknown) => error,
     );
     expect(result).toBe(failure);
+  });
+
+  it.each([
+    ["submit", submitAssessment],
+    ["publish", publishAssessment],
+    ["close", closeAssessment],
+    ["release-results", releaseAssessmentResults],
+  ] as const)("posts %s with only an empty JSON body", async (action, request) => {
+    vi.mocked(axiosClient.post).mockResolvedValue({ data: { success: true } });
+    await request("paper/1");
+    expect(axiosClient.post).toHaveBeenCalledExactlyOnceWith(`/cbt/assessments/paper%2F1/${action}`, {});
+  });
+
+  it("propagates failed transitions instead of reporting success", async () => {
+    const failure = { message: "Approval required", status: 400 };
+    vi.mocked(axiosClient.post).mockRejectedValue(failure);
+    await expect(publishAssessment("paper-1")).rejects.toEqual(failure);
   });
 });
