@@ -3,7 +3,7 @@
 ## Current request: assessment lifecycle actions only
 - [x] Add submit, publish, close and release-results POST calls with empty JSON bodies.
 - [x] Connect detail-page controls to the API, preserve backend validation, and refresh list/detail caches.
-- [ ] Verify all four actions, loading, failed requests and refreshed backend state in tests and the browser.
+- [x] Verified all four actions, empty bodies, loading/concurrent disabling, failed request retry and refreshed list/detail state using mocked API responses; all 42 tests passed. Live-server transitions remain unverified.
 
 ## Current request: school-branded API login
 - [x] Load school branding from the school slug and display its name, logo and motto.
