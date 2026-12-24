@@ -1,5 +1,10 @@
 # Teacher portal roadmap
 
+## Current request: backend student profile details
+- [ ] Load each selected student from the existing single-student endpoint.
+- [ ] Keep direct profile access limited to active students in the teacher’s assigned class.
+- [ ] Display the returned student, guardian, class and account details; preserve mock-only teaching records.
+
 ## Current request: submission review overview
 - [x] Show student identity, submission time, scores, review status, tab violations and time spent above questions and answers.
 - [x] Verified all summary fields above questions, 1800 seconds → 30 min, remaining seconds, zero scores, pending/reviewed status and missing-field fallbacks with mocked API responses at desktop, tablet and mobile sizes. All 70 tests passed; live submission data remains unverified.
