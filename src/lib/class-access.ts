@@ -10,6 +10,30 @@ export function activeStudents(schoolClass: SchoolClass, students: Student[]): S
   return students.filter((s) => ids.has(s._id) && s.currentClassId === schoolClass._id && s.schoolId === schoolClass.schoolId && !s.isGraduated);
 }
 
+export interface StudentRosterEntry {
+  _id?: string;
+  studentId?: string;
+  status?: string;
+}
+
+export function canViewStudentInAssignedClass(
+  studentId: string,
+  currentClassId: string,
+  assignedClassIds: readonly string[],
+  classIsActive: boolean,
+  roster: readonly StudentRosterEntry[],
+): boolean {
+  return (
+    classIsActive &&
+    assignedClassIds.includes(currentClassId) &&
+    roster.some(
+      (student) =>
+        (student._id === studentId || student.studentId === studentId) &&
+        student.status === "active",
+    )
+  );
+}
+
 /** Frontend demo projection only; this is not server-side authorization. */
 export function teacherView(data: PortalData): PortalData {
   const classes = data.classes.filter((c) => ownsClass(data.teacher, c));

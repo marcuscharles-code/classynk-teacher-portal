@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createSeed } from "@/lib/mock-data";
-import { activeStudents, teacherView } from "@/lib/class-access";
+import { activeStudents, canViewStudentInAssignedClass, teacherView } from "@/lib/class-access";
 import { saveClassAttendance, summarizeAttendance } from "@/lib/attendance";
 
 const now = new Date("2026-12-15T10:00:00.000Z");
@@ -31,6 +31,28 @@ describe("Teacher's own class", () => {
     const data = seed(); const c = data.classes[0]!;
     c.students[0]!.status = "moved"; c.students[1]!.status = "removed"; c.students[2]!.status = "graduated";
     expect(activeStudents(c, data.students)).toHaveLength(11);
+  });
+});
+
+describe("Direct student profile access", () => {
+  const roster = [{ _id: "student-1", status: "active" }];
+
+  it("allows an active roster student in an assigned active class", () => {
+    expect(canViewStudentInAssignedClass("student-1", "class-1", ["class-1"], true, roster)).toBe(true);
+  });
+
+  it("rejects students outside assigned classes or outside the active roster", () => {
+    expect(canViewStudentInAssignedClass("student-1", "class-2", ["class-1"], true, roster)).toBe(false);
+    expect(canViewStudentInAssignedClass("student-2", "class-1", ["class-1"], true, roster)).toBe(false);
+    expect(canViewStudentInAssignedClass("student-1", "class-1", ["class-1"], false, roster)).toBe(false);
+  });
+
+  it("accepts the alternate studentId roster key used by some class responses", () => {
+    expect(
+      canViewStudentInAssignedClass("student-1", "class-1", ["class-1"], true, [
+        { studentId: "student-1", status: "active" },
+      ]),
+    ).toBe(true);
   });
 });
 
