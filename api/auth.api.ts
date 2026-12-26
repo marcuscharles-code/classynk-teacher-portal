@@ -8,7 +8,7 @@ import {
 } from "../src/types/auth";
 import type { SchoolBrand } from "../src/lib/schools";
 
-const authRoute = "/v1/auth";
+const authRoute = "/auth";
 
 export const loginUser = async (payload: LoginPayload): Promise<LoginResponse> => {
   try {

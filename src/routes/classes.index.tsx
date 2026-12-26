@@ -229,14 +229,6 @@ function ClassesPage() {
                 </p>
 
                 <div className="mt-5 grid grid-cols-2 gap-3">
-                  <div className="rounded-xl bg-muted p-3">
-                    <p className="text-xs text-muted-foreground">Students</p>
-
-                    <p className="mt-1 font-display text-2xl font-semibold">
-                      {studentsIn(schoolClass._id).length}
-                    </p>
-                  </div>
-
                   <div className="rounded-xl bg-secondary p-3">
                     <p className="text-xs text-secondary-foreground/70">Capacity</p>
 
