@@ -1,5 +1,12 @@
 # Teacher portal roadmap
 
+## Current request: AI question assistant
+
+- [ ] Add teacher-controlled question drafting in the assessment builder: subject, count, difficulty, multiple types (mixed by default), and lesson/topic prompt.
+- [ ] Preview generated questions and illustrations, then accept all by appending by default or replacing existing questions.
+- [ ] Keep model calls server-side, validate the teacher session, and pass accepted images through the existing Cloudinary-before-assessment-save flow.
+- [ ] Test generation parsing, all-question acceptance behavior, image attachment handoff, and responsive preview UI.
+
 ## Current request: backend notifications
 
 - [x] Fetch the signed-in teacher’s notification list and unread count from the existing API.

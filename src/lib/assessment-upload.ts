@@ -12,6 +12,16 @@ export function validateQuestionImage(file: File): string | null {
   return null;
 }
 
+export function questionImageFileFromBase64(base64: string, questionNumber: number): File {
+  const binary = atob(base64);
+  const buffer = new ArrayBuffer(binary.length);
+  const bytes = new Uint8Array(buffer);
+  for (let index = 0; index < binary.length; index += 1) {
+    bytes[index] = binary.charCodeAt(index);
+  }
+  return new File([buffer], `ai-question-${questionNumber}.png`, { type: "image/png" });
+}
+
 export async function uploadQuestionImage(file: File): Promise<string> {
   const issue = validateQuestionImage(file);
   if (issue) throw new Error(issue);
