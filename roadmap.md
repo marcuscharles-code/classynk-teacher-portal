@@ -2,15 +2,18 @@
 
 ## Current request: backend notifications
 
-- [ ] Fetch the signed-in teacher’s notification list and unread count from the existing API.
-- [ ] Add a notification page, sidebar and header unread badges, and the read-all action.
-- [ ] Verify API payloads, loading/errors, badge updates, and responsive presentation.
+- [x] Fetch the signed-in teacher’s notification list and unread count from the existing API.
+- [x] Add a notification page, sidebar and header unread badges, and the read-all action.
+- [x] Keep All/Unread filtering in the URL and update both badges after mark-all succeeds.
+- [x] Refine the notifications page into a polished modern inbox without changing its API behavior.
+- [x] Verified list/read-all requests, filters, badges, and desktop/mobile behavior in preview with mocked API responses; live API responses were not exercised.
 
 ## Current request: backend student profile details
 
-- [ ] Load each selected student from the existing single-student endpoint.
-- [ ] Keep direct profile access limited to active students in the teacher’s assigned class.
-- [ ] Display the returned student, guardian, class and account details; preserve mock-only teaching records.
+- [x] Load each selected student from the existing single-student endpoint.
+- [x] Keep direct profile access limited to active students in the teacher’s assigned class.
+- [x] Display the returned student, guardian, class and account details; preserve mock-only teaching records.
+- [x] Verified student profile fields and assigned-roster access in preview with mocked API responses; live API responses were not exercised.
 
 ## Current request: submission review overview
 

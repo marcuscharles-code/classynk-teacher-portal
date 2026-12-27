@@ -47,7 +47,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { usePortal } from "@/lib/portal-store";
 import { getMyNotifications, myNotificationsQueryKey } from "../../../api/notification.api";
-import { LogoMark } from "./logo";
 import { Initials } from "./ui";
 
 const NAV = [

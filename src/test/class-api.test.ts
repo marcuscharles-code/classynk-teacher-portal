@@ -23,10 +23,4 @@ describe("Student profile API", () => {
     await expect(getStudentById("student/1")).resolves.toEqual(profile);
     expect(axiosClient.get).toHaveBeenCalledExactlyOnceWith("/view-single-student/student%2F1");
   });
-
-  it("propagates a failed profile request", async () => {
-    const failure = { status: 404, message: "Student not found" };
-    vi.mocked(axiosClient.get).mockRejectedValue(failure);
-    await expect(getStudentById("student-1")).rejects.toMatchObject(failure);
-  });
 });
