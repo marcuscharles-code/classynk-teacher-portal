@@ -14,6 +14,8 @@ import {
   FileQuestion,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import {
   Sidebar,
   SidebarContent,
@@ -50,8 +52,16 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { usePortal } from "@/lib/portal-store";
 import { fmtDateTime } from "@/lib/dates";
+import {
+  getNotifications,
+  markAllNotificationsRead,
+  notificationsQueryKey,
+  type NotificationListResponse,
+} from "../../../api/notifications.api";
 import { LogoMark } from "./logo";
 import { Initials } from "./ui";
+
+const notificationCountLabel = (count: number) => (count > 99 ? "99+" : String(count));
 
 const NAV = [
   {
@@ -59,6 +69,7 @@ const NAV = [
     items: [
       { to: "/", label: "Dashboard", icon: LayoutDashboard },
       { to: "/profile", label: "My profile", icon: User },
+      { to: "/notifications", label: "Notifications", icon: Bell },
     ],
   },
   {
@@ -73,10 +84,42 @@ const NAV = [
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const { data, mutate, resetDemo, school, signOut } = usePortal();
+  const { data, auth, school, signOut } = usePortal();
+  const queryClient = useQueryClient();
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   const t = data.teacher;
-  const unread = data.notifications.filter((n) => !n.read).length;
+  const queryKey = notificationsQueryKey(auth?.user.schoolId, auth?.user.id);
+  const notificationsQuery = useQuery({
+    queryKey,
+    queryFn: getNotifications,
+    retry: false,
+    refetchInterval: 60_000,
+  });
+  const notificationData = notificationsQuery.data;
+  const unread = notificationData?.unreadCount ?? 0;
+  const markAllRead = useMutation({
+    mutationFn: markAllNotificationsRead,
+    onSuccess: async () => {
+      queryClient.setQueryData<NotificationListResponse>(queryKey, (current) =>
+        current
+          ? {
+              ...current,
+              unreadCount: 0,
+              notifications: current.notifications.map((notification) => ({
+                ...notification,
+                isRead: true,
+                readAt: notification.readAt ?? new Date().toISOString(),
+              })),
+            }
+          : current,
+      );
+      await queryClient.invalidateQueries({ queryKey });
+      toast.success("All notifications marked as read.");
+    },
+    onError: (error) => {
+      toast.error(error instanceof Error ? error.message : "Could not mark notifications as read.");
+    },
+  });
 
   return (
     <SidebarProvider>
@@ -107,6 +150,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                           <Link to={item.to}>
                             <item.icon />
                             <span>{item.label}</span>
+                            {item.to === "/notifications" && unread > 0 && (
+                              <span className="ml-auto rounded-full bg-highlight px-1.5 py-0.5 text-[10px] font-semibold leading-none text-highlight-foreground">
+                                {notificationCountLabel(unread)}
+                              </span>
+                            )}
                           </Link>
                         </SidebarMenuButton>
                       </SidebarMenuItem>
@@ -133,11 +181,16 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="relative" aria-label="Notifications">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="relative"
+                aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
+              >
                 <Bell className="size-5" />
                 {unread > 0 && (
-                  <span className="absolute right-1.5 top-1.5 grid size-4 place-items-center rounded-full bg-highlight text-[10px] font-bold text-highlight-foreground">
-                    {unread}
+                  <span className="absolute -right-1 -top-1 grid min-h-4 min-w-4 place-items-center rounded-full bg-highlight px-1 text-[10px] font-bold text-highlight-foreground">
+                    {notificationCountLabel(unread)}
                   </span>
                 )}
               </Button>
@@ -148,45 +201,52 @@ export function AppShell({ children }: { children: ReactNode }) {
                 {unread > 0 && (
                   <button
                     className="text-xs font-medium text-primary hover:underline"
-                    onClick={() =>
-                      void mutate(
-                        (d) => ({
-                          ...d,
-                          notifications: d.notifications.map((n) => ({ ...n, read: true })),
-                        }),
-                        { delay: 200 },
-                      )
-                    }
+                    disabled={markAllRead.isPending}
+                    onClick={() => markAllRead.mutate()}
                   >
                     Mark all read
                   </button>
                 )}
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              {data.notifications.map((n) => (
-                <DropdownMenuItem
-                  key={n.id}
-                  className="flex flex-col items-start gap-0.5"
-                  onSelect={() =>
-                    void mutate(
-                      (d) => ({
-                        ...d,
-                        notifications: d.notifications.map((x) =>
-                          x.id === n.id ? { ...x, read: true } : x,
-                        ),
-                      }),
-                      { delay: 150 },
-                    )
-                  }
-                >
-                  <span className="flex w-full items-center gap-2 text-sm font-medium">
-                    {!n.read && <span className="size-2 rounded-full bg-highlight" />}
-                    {n.title}
-                  </span>
-                  <span className="text-xs text-muted-foreground">{n.body}</span>
-                  <span className="text-[11px] text-muted-foreground">{fmtDateTime(n.at)}</span>
+              {notificationsQuery.isError ? (
+                <DropdownMenuItem asChild>
+                  <Link to="/notifications">Could not load notifications. View details</Link>
                 </DropdownMenuItem>
-              ))}
+              ) : notificationData?.notifications.length ? (
+                notificationData.notifications.slice(0, 4).map((notification) => (
+                  <DropdownMenuItem
+                    key={notification._id}
+                    asChild
+                    className="flex flex-col items-start gap-0.5"
+                  >
+                    <Link to="/notifications">
+                      <span className="flex w-full items-center gap-2 text-sm font-medium">
+                        {!notification.isRead && (
+                          <span className="size-2 shrink-0 rounded-full bg-highlight" />
+                        )}
+                        {notification.title}
+                      </span>
+                      <span className="line-clamp-2 text-xs text-muted-foreground">
+                        {notification.message}
+                      </span>
+                      <span className="text-[11px] text-muted-foreground">
+                        {fmtDateTime(notification.createdAt)}
+                      </span>
+                    </Link>
+                  </DropdownMenuItem>
+                ))
+              ) : (
+                <DropdownMenuItem disabled>
+                  {notificationsQuery.isPending ? "Loading notifications…" : "You're all caught up"}
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem asChild>
+                <Link to="/notifications" className="justify-center font-medium text-primary">
+                  View all notifications
+                </Link>
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
           <DropdownMenu>
