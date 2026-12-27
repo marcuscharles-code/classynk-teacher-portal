@@ -113,47 +113,7 @@ function NotificationsPage() {
 
   return (
     <div className="space-y-6">
-      <section className="relative isolate overflow-hidden rounded-3xl bg-hero p-6 text-primary-foreground shadow-card sm:p-8">
-        <div
-          className="absolute -right-14 -top-20 -z-10 size-64 rounded-full bg-highlight/20 blur-3xl"
-          aria-hidden
-        />
-        <div
-          className="absolute -bottom-28 right-28 -z-10 size-56 rounded-full bg-primary-foreground/10 blur-3xl"
-          aria-hidden
-        />
-        <div className="relative flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-          <div className="flex items-start gap-4">
-            <div className="grid size-12 shrink-0 place-items-center rounded-2xl border border-primary-foreground/15 bg-primary-foreground/10 sm:size-14">
-              <BellRing className="size-6 sm:size-7" />
-            </div>
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary-foreground/70">
-                Your school inbox
-              </p>
-              <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
-                Stay in the loop
-              </h1>
-              <p className="mt-2 max-w-xl text-sm leading-6 text-primary-foreground/75 sm:text-base">
-                Important school updates and announcements, all in one place.
-              </p>
-            </div>
-          </div>
-          <div
-            role="status"
-            aria-label={`${unreadCount} unread notifications`}
-            className="flex items-center justify-between gap-5 rounded-2xl border border-primary-foreground/15 bg-primary-foreground/10 px-4 py-3 sm:min-w-36 sm:justify-center sm:px-6 sm:py-4"
-          >
-            <div className="sm:text-center">
-              <p className="text-3xl font-semibold tabular-nums">{unreadCount}</p>
-              <p className="mt-0.5 text-xs font-medium text-primary-foreground/70">
-                unread updates
-              </p>
-            </div>
-            <Sparkles className="size-5 text-highlight sm:hidden" />
-          </div>
-        </div>
-      </section>
+
 
       <section className="space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -185,16 +145,7 @@ function NotificationsPage() {
                 Unread <span className="ml-1 text-xs text-muted-foreground">{unreadCount}</span>
               </Button>
             </div>
-            <Button
-              variant="outline"
-              className="rounded-xl"
-              onClick={() => void notificationsQuery.refetch()}
-              disabled={notificationsQuery.isFetching}
-              aria-label="Refresh notifications"
-            >
-              <RefreshCw className={notificationsQuery.isFetching ? "animate-spin" : undefined} />
-              <span className="hidden sm:inline">Refresh</span>
-            </Button>
+       
             <Button
               className="rounded-xl"
               onClick={() => markAllMutation.mutate()}
@@ -266,11 +217,7 @@ function NotificationsPage() {
                   {!notification.isRead && (
                     <span className="absolute inset-y-0 left-0 w-1 bg-highlight" aria-hidden />
                   )}
-                  <div
-                    className={`grid size-11 shrink-0 place-items-center rounded-xl sm:size-12 ${notification.isRead ? "bg-muted text-muted-foreground" : "bg-primary text-primary-foreground"}`}
-                  >
-                    <NotificationIcon className="size-5" />
-                  </div>
+            
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
                       <div className="min-w-0">
@@ -289,12 +236,6 @@ function NotificationsPage() {
                       <span className="shrink-0 text-xs text-muted-foreground">
                         {fmtDateTime(notification.createdAt)}
                       </span>
-                    </div>
-                    <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-                      <span className="rounded-full bg-muted px-2.5 py-1 font-medium capitalize text-muted-foreground">
-                        {notification.type.replaceAll("_", " ")}
-                      </span>
-                      <span className="text-muted-foreground">{notification.sourceType}</span>
                     </div>
                   </div>
                 </li>

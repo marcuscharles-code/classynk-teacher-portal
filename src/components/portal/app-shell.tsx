@@ -12,7 +12,6 @@ import {
   FileQuestion,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   Sidebar,
@@ -58,7 +57,6 @@ const NAV = [
     group: "Overview",
     items: [
       { to: "/", label: "Dashboard", icon: LayoutDashboard },
-      { to: "/notifications", label: "Notifications", icon: Bell },
       { to: "/profile", label: "My profile", icon: User },
       { to: "/notifications", label: "Notifications", icon: Bell },
     ],
