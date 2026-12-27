@@ -113,8 +113,6 @@ function NotificationsPage() {
 
   return (
     <div className="space-y-6">
-
-
       <section className="space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -145,7 +143,7 @@ function NotificationsPage() {
                 Unread <span className="ml-1 text-xs text-muted-foreground">{unreadCount}</span>
               </Button>
             </div>
-       
+
             <Button
               className="rounded-xl"
               onClick={() => markAllMutation.mutate()}
@@ -217,7 +215,7 @@ function NotificationsPage() {
                   {!notification.isRead && (
                     <span className="absolute inset-y-0 left-0 w-1 bg-highlight" aria-hidden />
                   )}
-            
+
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
                       <div className="min-w-0">
