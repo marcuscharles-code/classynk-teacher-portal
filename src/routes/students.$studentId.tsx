@@ -7,9 +7,6 @@ import {
   CalendarCheck,
   ClipboardList,
   Loader2,
-  Mail,
-  MapPin,
-  Phone,
   RefreshCw,
   Save,
   User,
@@ -317,21 +314,18 @@ function StudentProfilePage() {
           icon={BookOpen}
           tone="accent"
         />
-
         <StatCard
           label="Attendance"
           value={attendance.records.length ? `${attendance.rate}%` : "—"}
           hint={`${attendance.absent} absences`}
           icon={CalendarCheck}
         />
-
         <StatCard
           label="Tests taken"
           value={assessmentRecords.length}
           hint="Submitted assessments"
           icon={ClipboardList}
         />
-
         <StatCard
           label="Assignments"
           value={`${assignmentRecords.filter((record) => record.submission).length}/${assignmentRecords.length}`}
