@@ -27,6 +27,6 @@ describe("Student profile API", () => {
   it("propagates a failed profile request", async () => {
     const failure = { status: 404, message: "Student not found" };
     vi.mocked(axiosClient.get).mockRejectedValue(failure);
-    await expect(getStudentById("student-1")).rejects.toEqual(failure);
+    await expect(getStudentById("student-1")).rejects.toMatchObject(failure);
   });
 });

@@ -1,4 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import {
   Bell,
   CalendarCheck,
@@ -6,18 +7,14 @@ import {
   ChevronDown,
   GraduationCap,
   LayoutDashboard,
-  LineChart,
   LogOut,
-  RotateCcw,
   User,
-  Wallet,
   FileQuestion,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import {
   Sidebar,
   SidebarContent,
-  SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
   SidebarGroupLabel,
@@ -49,7 +46,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { usePortal } from "@/lib/portal-store";
-import { fmtDateTime } from "@/lib/dates";
+import { getMyNotifications, myNotificationsQueryKey } from "../../../api/notification.api";
 import { LogoMark } from "./logo";
 import { Initials } from "./ui";
 
@@ -58,6 +55,7 @@ const NAV = [
     group: "Overview",
     items: [
       { to: "/", label: "Dashboard", icon: LayoutDashboard },
+      { to: "/notifications", label: "Notifications", icon: Bell },
       { to: "/profile", label: "My profile", icon: User },
     ],
   },
@@ -73,10 +71,17 @@ const NAV = [
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const { data, mutate, resetDemo, school, signOut } = usePortal();
+  const { data, auth, school, signOut } = usePortal();
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   const t = data.teacher;
-  const unread = data.notifications.filter((n) => !n.read).length;
+  const notificationsQuery = useQuery({
+    queryKey: myNotificationsQueryKey(auth?.user.schoolId, auth?.user.id),
+    queryFn: getMyNotifications,
+    enabled: Boolean(auth?.user.id),
+    refetchInterval: 30_000,
+    retry: false,
+  });
+  const unread = notificationsQuery.data?.unreadCount ?? 0;
 
   return (
     <SidebarProvider>
@@ -107,6 +112,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                           <Link to={item.to}>
                             <item.icon />
                             <span>{item.label}</span>
+                            {item.to === "/notifications" && unread > 0 && (
+                              <span className="ml-auto grid min-w-5 place-items-center rounded-full bg-highlight px-1.5 text-[10px] font-bold leading-5 text-highlight-foreground">
+                                {unread > 99 ? "99+" : unread}
+                              </span>
+                            )}
                           </Link>
                         </SidebarMenuButton>
                       </SidebarMenuItem>
@@ -117,11 +127,6 @@ export function AppShell({ children }: { children: ReactNode }) {
             </SidebarGroup>
           ))}
         </SidebarContent>
-        {/* <SidebarFooter className="p-4">
-          <div className="rounded-xl bg-sidebar-accent p-3 text-xs text-sidebar-foreground">
-           
-          </div>
-        </SidebarFooter> */}
       </Sidebar>
       <SidebarInset className="bg-background">
         <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b bg-background/85 px-4 backdrop-blur sm:px-6">
@@ -131,64 +136,22 @@ export function AppShell({ children }: { children: ReactNode }) {
               {school?.schoolName ?? "Classynk school"} · First Term 2026/2027
             </p>
           </div>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="relative" aria-label="Notifications">
-                <Bell className="size-5" />
-                {unread > 0 && (
-                  <span className="absolute right-1.5 top-1.5 grid size-4 place-items-center rounded-full bg-highlight text-[10px] font-bold text-highlight-foreground">
-                    {unread}
-                  </span>
-                )}
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-80">
-              <DropdownMenuLabel className="flex items-center justify-between">
-                Notifications
-                {unread > 0 && (
-                  <button
-                    className="text-xs font-medium text-primary hover:underline"
-                    onClick={() =>
-                      void mutate(
-                        (d) => ({
-                          ...d,
-                          notifications: d.notifications.map((n) => ({ ...n, read: true })),
-                        }),
-                        { delay: 200 },
-                      )
-                    }
-                  >
-                    Mark all read
-                  </button>
-                )}
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              {data.notifications.map((n) => (
-                <DropdownMenuItem
-                  key={n.id}
-                  className="flex flex-col items-start gap-0.5"
-                  onSelect={() =>
-                    void mutate(
-                      (d) => ({
-                        ...d,
-                        notifications: d.notifications.map((x) =>
-                          x.id === n.id ? { ...x, read: true } : x,
-                        ),
-                      }),
-                      { delay: 150 },
-                    )
-                  }
-                >
-                  <span className="flex w-full items-center gap-2 text-sm font-medium">
-                    {!n.read && <span className="size-2 rounded-full bg-highlight" />}
-                    {n.title}
-                  </span>
-                  <span className="text-xs text-muted-foreground">{n.body}</span>
-                  <span className="text-[11px] text-muted-foreground">{fmtDateTime(n.at)}</span>
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <Button
+            asChild
+            variant="ghost"
+            size="icon"
+            className="relative"
+            aria-label="Notifications"
+          >
+            <Link to="/notifications" aria-label="Notifications">
+              <Bell className="size-5" />
+              {unread > 0 && (
+                <span className="absolute right-1 top-1 grid min-w-4 place-items-center rounded-full bg-highlight px-1 text-[9px] font-bold leading-4 text-highlight-foreground">
+                  {unread > 99 ? "99+" : unread}
+                </span>
+              )}
+            </Link>
+          </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
