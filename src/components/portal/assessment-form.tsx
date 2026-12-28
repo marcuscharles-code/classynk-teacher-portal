@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { createAssessment, submitAssessment, updateAssessment } from "../../../api/assessments.api";
 import {
   assessmentCreationPayload,
+  questionImageFileFromBase64,
   uploadAttachedImages,
   validateQuestionImage,
 } from "@/lib/assessment-upload";
@@ -44,6 +45,10 @@ import { toLocalInput } from "@/lib/dates";
 import { createQuestion, moveQuestion, questionIssues } from "@/lib/question-builder";
 import { canEditAssessment, totalMarks, validateAssessment } from "@/lib/grading";
 import { newId, usePortal } from "@/lib/portal-store";
+import { AIQuestionAssistant } from "@/components/portal/ai-question-assistant";
+import { mergeAIQuestions, questionFromAIDraft } from "@/lib/question-assistant.utils";
+import type { AIQuestionAcceptMode } from "@/lib/question-assistant.utils";
+import type { AIQuestionDraft } from "@/lib/question-assistant.schemas";
 import type { Assessment, AssessmentType, Question, QuestionType, ResultMode } from "@/lib/types";
 
 interface AssessmentFormProps {
@@ -191,6 +196,30 @@ export function AssessmentForm({ assessment, onCancel, onSaved }: AssessmentForm
   const imageCache = useRef(new Map<File, string>());
   const [stage, setStage] = useState("");
   const [createdId, setCreatedId] = useState("");
+  function acceptAIDraft(
+    drafts: (AIQuestionDraft & { illustration?: File })[],
+    mode: AIQuestionAcceptMode,
+  ) {
+    const generated = drafts.map((draft) => questionFromAIDraft(draft, newId("q")));
+    const attached: Record<string, File> = {};
+    drafts.forEach((draft, index) => {
+      const question = generated[index];
+      if (draft.illustration && question) attached[question.id] = draft.illustration;
+    });
+    setDraft((current) => ({
+      ...current,
+      questions: mergeAIQuestions(current.questions, generated, mode),
+    }));
+    setImageFiles((current) => ({ ...(mode === "replace" ? {} : current), ...attached }));
+    if (mode === "replace") imageCache.current.clear();
+    setActive(mode === "append" ? draft.questions.length : 0);
+    setIssues([]);
+    toast.success(
+      mode === "append"
+        ? `${generated.length} AI questions added to your paper`
+        : `${generated.length} AI questions replaced the current list`,
+    );
+  }
   const creation = useMutation({ mutationFn: createAssessment, retry: false });
   const updating = useMutation({
     mutationFn: (payload: Parameters<typeof updateAssessment>[1]) =>
@@ -585,6 +614,14 @@ export function AssessmentForm({ assessment, onCancel, onSaved }: AssessmentForm
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
+            <AIQuestionAssistant
+              subjects={subjects}
+              subject={draft.subject}
+              token={auth?.token ?? ""}
+              disabled={!!busy || !!createdId}
+              onSubjectChange={(subject) => update("subject", subject)}
+              onAccept={acceptAIDraft}
+            />
             <Button
               type="button"
               variant="outline"
