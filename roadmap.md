@@ -7,6 +7,12 @@
 - [ ] Keep model calls server-side, validate the teacher session, and pass accepted images through the existing Cloudinary-before-assessment-save flow.
 - [ ] Test generation parsing, all-question acceptance behavior, image attachment handoff, and responsive preview UI.
 
+## Current request: investigate local AI Gateway access
+
+- [ ] Trace the current server-function auth and gateway configuration without replacing the AI implementation.
+- [ ] Check configured secret names and Lovable AI Gateway request logs/official local-runtime guidance.
+- [ ] Explain the confirmed local-vs-Lovable deployment issue and the exact supported fix; never reveal `LOVABLE_API_KEY`.
+
 ## Current request: backend notifications
 
 - [x] Fetch the signed-in teacher’s notification list and unread count from the existing API.

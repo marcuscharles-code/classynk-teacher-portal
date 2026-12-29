@@ -73,7 +73,7 @@ function AIIllustrationPreview({ file, questionNumber }: { file: File; questionN
     const preview = URL.createObjectURL(file);
     setUrl(preview);
     return () => URL.revokeObjectURL(preview);
-  });
+  }, [file]);
   return url ? (
     <img
       src={url}

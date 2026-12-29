@@ -12,8 +12,6 @@ import {
   type QuestionIllustrationRequest,
 } from "./question-assistant.schemas";
 
-type GatewayFailureCode = string;
-
 export type QuestionAssistantFailure = {
   ok: false;
   code: string;
@@ -95,7 +93,7 @@ function safeFailure(
   const requestId = error.ids?.requestId ?? error.ids?.logId ?? error.ids?.jobId;
   return {
     ok: false,
-    code: error.code as GatewayFailureCode,
+    code: error.code,
     message,
     ...(requestId ? { requestId } : {}),
   };
