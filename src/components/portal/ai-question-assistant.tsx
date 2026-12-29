@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { AlertCircle, Check, ImageIcon, Loader2, Sparkles } from "lucide-react";
@@ -69,7 +69,7 @@ const TYPE_LABEL: Record<AIQuestionType, string> = {
 
 function AIIllustrationPreview({ file, questionNumber }: { file: File; questionNumber: number }) {
   const [url, setUrl] = useState("");
-  useState(() => {
+  useEffect(() => {
     const preview = URL.createObjectURL(file);
     setUrl(preview);
     return () => URL.revokeObjectURL(preview);

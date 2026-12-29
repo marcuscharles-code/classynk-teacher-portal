@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { questionImageFileFromBase64, validateQuestionImage } from "@/lib/assessment-upload";
 import { createQuestion } from "@/lib/question-builder";
 import {
   parseQuestionAssistantOutput,
@@ -67,6 +68,14 @@ describe("AI question drafts", () => {
       imageUrl: "",
       sectionTitle: "",
     });
+  });
+
+  it("converts an AI illustration into a validated PNG attachment for the existing save flow", () => {
+    const file = questionImageFileFromBase64("aGVsbG8=", 3);
+    expect(file.name).toBe("ai-question-3.png");
+    expect(file.type).toBe("image/png");
+    expect(file.size).toBe(5);
+    expect(validateQuestionImage(file)).toBeNull();
   });
 
   it("appends by default, replaces only when selected, and leaves original lists unchanged", () => {
