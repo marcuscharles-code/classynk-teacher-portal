@@ -1,7 +1,7 @@
 import axios, { type AxiosInstance } from "axios";
 
 // export const BASE_URL = "http://localhost:8080/api";
-export const BASE_URL = "https://classynk-backend-1.onrender.com/";
+export const BASE_URL = "https://classynk-backend-1.onrender.com/api";
 
 const axiosClient: AxiosInstance = axios.create({
   baseURL: BASE_URL,
